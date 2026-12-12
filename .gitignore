@@ -1,0 +1,14 @@
+work/
+node_modules/
+.env*
+*.log
+*.key
+*.pem
+*.enc
+*.vault
+*.ainb
+*.backup
+*.sqlite*
+.DS_Store
+__pycache__/
+*.ainbweb
