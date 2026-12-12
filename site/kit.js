@@ -38,12 +38,15 @@ export async function readSheets(files,id,all=false){
     const i=Number(match[2])-1;
     if(lines[i])throw Error("Duplicate sheet. Select different numbers.");
     lines[i]=match[3];
-    if(sheet(id,i,lines[i].split(" "))!==raw)throw Error("This PDF changed. Enter its printed words instead.");
+    // Printed instructions affect PDF lengths and offsets. Accept both exact layouts.
+    const list=lines[i].split(" ");
+    if(sheet(id,i,list)!==raw&&sheet(id,i,list,true)!==raw)
+      throw Error("This PDF changed. Enter its printed words instead.");
   }
   return combine(lines);
 }
 // Fixed ASCII-only layout, no PDF interpreter or executable content.
-function sheet(id,i,list){
+function sheet(id,i,list,legacy=false){
   let stream="0.07 0.26 0.22 rg 0 674 612 118 re f\n";
   function text(x,y,size,s,bold=false,color="0.07 0.2 0.18"){
     stream+=color+" rg BT /"+(bold?"B":"R")+" "+size+" Tf "+x+" "+y+" Td ("+s+") Tj ET\n";
@@ -61,7 +64,8 @@ function sheet(id,i,list){
   }
   text(46,247,14,"How to recover",true);
   text(46,222,12,"1. Open the original notebook, a synced copy or a matching encrypted backup.");
-  text(46,201,12,"2. Choose Forgot my password? or Use recovery kit. Match the kit ID.");
+  text(46,201,12,legacy?"2. Choose Forgot my password? or Use recovery kit. Match the kit ID.":
+    "2. Choose Forgot your password? or Use recovery kit. Match the kit ID.");
   text(46,180,12,"3. Select any three original PDFs or enter each sheet's words in order.");
   text(46,132,12,"Store separately. Anyone with three sheets and the data can read all entries.",true);
   text(46,110,12,"Never send these words to anyone or paste them into an AI chat.");

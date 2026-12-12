@@ -22,7 +22,7 @@
 
 ### Recover access
 
-- On the original device, choose **Forgot my password? → Use recovery kit**. Match the kit ID. Select any three original PDFs or type the eight words from each under its sheet number. Leave one missing row blank. Set a new local passphrase within two minutes. The kit remains valid.
+- On the original device, choose **Forgot your password? → Use recovery kit**. Match the kit ID. Select any three original PDFs or type the eight words from each under its sheet number. Leave one missing row blank. Set a new local passphrase within two minutes. The kit remains valid.
 - On another device, sign into the same Puter account and choose **Use recovery kit** when asked to open the cloud notebook. Or open **Restore encrypted backup**, select a matching backup, and choose **Use recovery kit**. A new local destination needs its own kit and passphrase before importing.
 - Other devices, the cloud passphrase and old backups retain their passwords. A local reset does not revoke the old cloud credential. Joining another cloud notebook switches to that notebook's kit. Back up before merging.
 - A one-time code created separately works only in the browser that created it. **Use recovery code** consumes it. If another device is unlocked, keep it open and use **Save with a different passphrase** to make an independent backup. Otherwise preserve your locked backup and check your password manager. Kits cannot be created retroactively.

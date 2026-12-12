@@ -949,7 +949,7 @@ async function init(){
       };
       const ask=()=>promptPassword("Unlock AI Notebook","Enter your notebook passphrase. This is separate from your Puter login.",false,async pass=>{
         items=await lib.read(pass);finish();
-      },"Unlock",action("Forgot my password?",()=>recoveryHelp(ask,finish),null,"plain"));
+      },"Unlock",action("Forgot your password?",()=>recoveryHelp(ask,finish),null,"plain"));
       ask();
     }
   }catch(e){
