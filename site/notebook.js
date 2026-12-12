@@ -545,6 +545,53 @@ function createRecovery(){
       action("Done",closeModal,null,"primary")));
   },"Create code");
 }
+const recoverySteps=[
+  "Keep your browser data. Don’t close or refresh an unlocked copy.",
+  "On the original browser and site, select Forgot my password? and download a locked backup. It still needs your original passphrase.",
+  "If you saved a one-time code, select Use recovery code there, enter it and choose a new passphrase. Save a replacement code in Settings & backup.",
+  "Check your password manager for this site and any former address. On an unlocked copy, choose Settings & backup → Save with a different passphrase if available.",
+  "Email cannot unlock your notebook. Without a passphrase, recovery code or unlocked copy, encrypted entries cannot be recovered. Never send anyone your passphrase or code."
+].join("\n\n");
+let mailPending=false,mailAfter=0;
+function emailHelp(back){
+  const config=document.querySelector('meta[name="recovery-email"]')?.content;
+  const address=el("input");
+  address.type="email";address.autocomplete="email";address.placeholder="Your email address";
+  address.required=true;address.maxLength=254;address.setAttribute("aria-label",address.placeholder);
+  const status=hint("");status.setAttribute("role","status");
+  const send=action(config?"Send instructions":"Open email draft",async()=>{
+    if(!address.reportValidity())return;
+    const to=address.value.trim();
+    if(!config){
+      status.textContent="Press Send in your mail app. If no draft opens, download the instructions here.";
+      location.href="mailto:"+encodeURIComponent(to).replace("%40","@")+"?subject=AI%20Notebook%20recovery&body="+encodeURIComponent(recoverySteps);
+      return;
+    }
+    if(mailPending||Date.now()<mailAfter){status.textContent="Check your inbox or wait a minute before trying again.";return}
+    mailPending=true;send.disabled=address.disabled=true;status.textContent="Requesting instructions…";
+    try{
+      const [user_id,service_id,template_id]=config.split(" ");
+      const response=await fetch("https://api.emailjs.com/api/v1.0/email/send",{
+        method:"POST",headers:{"Content-Type":"application/json"},credentials:"omit",referrerPolicy:"no-referrer",
+        body:JSON.stringify({user_id,service_id,template_id,template_params:{to_email:to}}),
+        signal:AbortSignal.timeout(15000)
+      });
+      if(!response.ok|| (await response.text()).trim()!=="OK")throw Error();
+      mailAfter=Date.now()+60000;
+      status.textContent="Request accepted. Check your inbox and spam folder.";
+    }catch{
+      status.textContent="Email could not be confirmed. Download the instructions here or try again later.";
+      send.disabled=address.disabled=false;
+    }finally{mailPending=false}
+  },null,"primary");
+  address.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();send.click()}};
+  dialog("Email recovery instructions",
+    hint("This guide explains how to use a saved recovery code or another unlocked device. Email alone cannot reset your password."),
+    hint(config?"EmailJS receives your address to deliver the guide. No notebook contents or keys are sent.":"Automatic delivery is unavailable. Open a draft addressed to yourself and press Send in your mail app."),
+    address,status,actions(action("Back",back,null,"plain"),send),
+    action("Download instructions",()=>download("ai-notebook-help.txt",recoverySteps,"text/plain"),"download","command"));
+  address.focus();
+}
 function recoveryHelp(back,finish){
   const status=hint("Your notebook is still locked. Keep your local data. Don’t clear site storage or close another unlocked copy.");
   const save=action("Download locked backup",async()=>{
@@ -568,7 +615,8 @@ function recoveryHelp(back,finish){
     },"lock","primary");
     controls.push(use);
   }
-  dialog("Recover access",status,
+  dialog("Recover access",
+    action("Email me instructions",()=>emailHelp(()=>recoveryHelp(back,finish)),null,"command"),status,
     hint(lib.info.recovery?"You can reset this browser’s passphrase with your one-time recovery code.":"No recovery code was set up here. Neither Puter nor GitHub can reset this encryption passphrase."),
     hint("Check your password manager for this site and any former address. Check Caps Lock, keyboard layout and extra spaces."),
     hint("If another device is still unlocked, use Settings & backup → Save with a different passphrase if available. Otherwise keep it open and save accessible content securely."),
@@ -861,7 +909,7 @@ async function init(){
       };
       const ask=()=>promptPassword("Unlock AI Notebook","Enter your notebook passphrase. This is separate from your Puter login.",false,async pass=>{
         items=await lib.read(pass);finish();
-      },"Unlock",action("Forgot passphrase?",()=>recoveryHelp(ask,finish),null,"plain"));
+      },"Unlock",action("Forgot my password?",()=>recoveryHelp(ask,finish),null,"plain"));
       ask();
     }
   }catch(e){

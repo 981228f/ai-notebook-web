@@ -11,10 +11,12 @@
 
 ## Forgot your passphrase?
 
-- From **Unlock AI Notebook → Forgot passphrase?**, download a locked backup before doing anything else. Keep the original browser data. This copy still requires the original passphrase.
+Choose **Forgot my password? → Email me instructions** to receive a guide. If automatic delivery is unavailable, you can download it or send yourself a draft. Email cannot reset the encryption passphrase. [Sender setup for maintainers](recovery-email.md).
+
+- From **Unlock AI Notebook → Forgot my password?**, download a locked backup before doing anything else. Keep the original browser data. This copy still requires the original passphrase.
 - Check your password manager and any other unlocked devices. An unlocked copy running this version can export a separate encrypted snapshot via **Settings & backup → Save with a different passphrase**. Restore it in a separate profile. Do not reload an older unlocked tab to get this feature.
 - Before a lockout, choose **Settings & backup → Create recovery code**. Confirm your current passphrase and store the 128-bit random code separately. Anyone with this code and this browser profile can unlock the notebook. A replacement invalidates the previous code in the current profile.
-- Choose **Forgot passphrase? → Use recovery code** to set a new local passphrase. Create another code after use. A code only works in the original profile and site, and is not included in backups or sync. Joining another notebook replaces local recovery settings.
+- Choose **Forgot my password? → Use recovery code** to set a new local passphrase. Create another code after use. A code only works in the original profile and site, and is not included in backups or sync. Joining another notebook replaces local recovery settings.
 - A reset changes this browser and subsequent local backups. Existing cloud pairing on this device remains linked. Other devices, new cloud sign-ins and older backups still need the original passphrase. Puter cannot recover it. Without an accessible copy, the passphrase or a previously created code, protected entries cannot be unlocked.
 
 ## Google Drive and Proton Drive backups
