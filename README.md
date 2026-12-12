@@ -9,6 +9,7 @@
   </p>
   <a href="https://github.com/981228f/ai-notebook-web/releases/latest"><img src="https://img.shields.io/github/v/release/981228f/ai-notebook-web?color=17594b&amp;label=release" alt="Latest release"></a>
   <a href="https://github.com/981228f/ai-notebook-web/actions/workflows/pages.yml"><img src="https://github.com/981228f/ai-notebook-web/actions/workflows/pages.yml/badge.svg?branch=main" alt="Test and deployment status"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-17594b" alt="MIT License"></a>
 </div>
 
 **[Try it in your browser](https://981228f.github.io/ai-notebook-web/)** with no account or API key. On a fresh notebook, open **Sharpen my idea → Fill in**. Enter your idea and audience, then choose **Copy filled prompt**. Paste it into any chat. Your template stays unchanged.
@@ -79,5 +80,9 @@ Open [localhost](http://127.0.0.1:8758/). This address has its own notebook, sep
 Use the sample prompts to reproduce a problem. Keep real notebooks, passwords, tokens and personal screenshots out of public issues.
 
 To run the checks on Linux with Node 24, Python 3 and Chrome, use `npm ci --ignore-scripts` followed by `npm test`. The [benchmark report](docs/performance.md) covers 3,259 public prompts, including editor timings, memory use and the cost of saving one edit.
+
+## License
+
+AI Notebook’s original code and documentation are available under the [MIT License](LICENSE). You can use, modify and distribute them, including commercially. Keep the copyright and permission notice with copies or substantial portions.
 
 The optional Puter SDK has its own [Apache 2.0 license](site/PUTER-LICENSE.txt) and [dependency notices](site/THIRD-PARTY-NOTICES.txt).

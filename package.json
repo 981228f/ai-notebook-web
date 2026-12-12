@@ -1,7 +1,8 @@
 {
   "name": "ai-notebook-web",
   "private": true,
-  "version": "2.1.1",
+  "version": "2.1.2",
+  "license": "MIT",
   "scripts": {
     "test": "bash tests/check.sh"
   },
