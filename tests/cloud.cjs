@@ -90,9 +90,15 @@ const base=process.env.URL||'http://127.0.0.1:8758/';
   kv.set=set;await a.sync(service);await b.sync(service);
   const after=(await b.read(pass)).map(n=>n.body);
   check(after.includes("Later edit")&&!after.includes("In flight"),"racing write lost");
+  const recovery=await a.createRecovery(pass);
+  const reset=await a.recover(recovery);
+  await reset("Synthetic replacement 2026");
+  await a.sync(service);
+  check((await remoteHeader(kv)).wrapped===before.wrapped,"Recovery changed cloud key");
+  check((await a.read("Synthetic replacement 2026")).length===after.length,"Recovery lost entries");
   const bundle=await a.backup();
   const record=bundle.records[0];record.box=record.box.slice(0,21)+(record.box[21]==='A'?'B':'A')+record.box.slice(22);
-  let rejected=false;try{await b.restore(bundle,pass,[])}catch{rejected=true}
+  let rejected=false;try{await b.restore(bundle,'Synthetic replacement 2026',[])}catch{rejected=true}
   check(rejected,'modified backup accepted');
   return true;
  });

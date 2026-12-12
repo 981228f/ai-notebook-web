@@ -99,7 +99,7 @@ export async function register(kv,info){
   }
 }
 export function checkAccount(info,user,remote){
-  if(!info.cloud||info.cloud.uuid!==user.uuid||remote?.wrapped!==info.wrapped)
+  if(!info.cloud||info.cloud.uuid!==user.uuid||remote?.wrapped!==(info.cloudWrapped||info.wrapped))
     throw Error('This account does not match this notebook. No sync was performed.');
 }
 // A random revision is the remote address. Never overwrite another device's edit.

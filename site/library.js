@@ -66,6 +66,47 @@ export class Library {
     for(const id of remove)this.revisions.delete(id);
     return put.reduce((sum,r)=>sum+(r.box?.length||0),0);
   }
+  async createRecovery(pass){
+    const key=await unlock(this.info,pass,true);
+    const code=uid();
+    const recovery=await protect(key,code);
+    const info={...this.info,recovery};
+    await this.db.commit({info});
+    this.info=info;
+    return code.match(/.{4}/g).join("-");
+  }
+  async recover(input){
+    const previous=this.info;
+    const code=input.toLowerCase().replace(/[-\s]/g,"");
+    let key;
+    try{key=await unlock(previous.recovery,code,true)}
+    catch{throw Error("Invalid recovery code for this notebook.")}
+    return async pass=>{
+      if(previous!==this.info)throw Error("Recovery session expired.");
+      const info=await protect(key,pass);
+      // Keep the original cloud key identifier. No remote credential is rewritten.
+      if(previous.cloud){
+        info.cloud=previous.cloud;
+        info.cloudWrapped=previous.cloudWrapped||previous.wrapped;
+      }
+      const next=await unlock(info,pass);
+      const rows=await this.db.all();
+      const entries=await this.decodeAll(rows,next);
+      await this.db.commit({info});
+      this.info=info;this.key=next;this.track(rows);
+      return entries;
+    };
+  }
+  async rescue(pass){
+    if(!this.key||this.info.key)throw Error("Unlock a protected notebook first.");
+    const key=(await guest()).key;
+    const info=await protect(key,pass);
+    const entries=await this.decodeAll(await this.db.all(),this.key);
+    const records=await mapLimit(entries,n=>pack(key,n));
+    const bundle={format:'ai-notebook-1',info,records};
+    if(new Blob([JSON.stringify(bundle)]).size>128*1024*1024)throw Error("Backup exceeds the restore size limit.");
+    return bundle;
+  }
   async backup(){
     const records=(await this.db.all()).filter(r=>!r.removed).map(({rev,box})=>({rev,box}));
     return {format:'ai-notebook-1',info:header(this.info),records};
@@ -92,7 +133,7 @@ export class Library {
     const check=await remoteHeader(p.kv);
     if(!check)await register(p.kv,this.info);
     else if(check.wrapped!==this.info.wrapped)throw Error('An existing cloud notebook was found. Reconnect.');
-    const info={...header(this.info),cloud:user};
+    const info={...this.info,cloud:user};
     await this.db.commit({info});
     this.info=info;
   }

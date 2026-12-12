@@ -30,11 +30,11 @@ export function header(m) {
     throw Error('Unrecognized notebook format.');
   return {version:1,salt:m.salt,iv:m.iv,wrapped:m.wrapped};
 }
-export async function unlock(m,pass) {
+export async function unlock(m,pass,extractable=false) {
   const h=header(m);
   try {
     return await crypto.subtle.unwrapKey('raw',un64(h.wrapped),await kek(pass,un64(h.salt)),
-      aes(un64(h.iv),'master'),{name:'AES-GCM'},false,['encrypt','decrypt']);
+      aes(un64(h.iv),'master'),{name:'AES-GCM'},extractable,['encrypt','decrypt']);
   }catch{throw Error('Wrong notebook passphrase or damaged key.')}
 }
 async function transform(data,stream) {

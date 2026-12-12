@@ -57,7 +57,7 @@ and what result would make you drop the idea?
 - **[Encrypted backups](docs/guide.md#google-drive-and-proton-drive-backups)** include Accounts and Trash. Download a snapshot or save one to Google Drive or Proton Drive using your device’s file picker or share sheet.
 
 > [!IMPORTANT]
-> Choose **Protect notebook** before adding sensitive information. Keep a separate backup and save the passphrase somewhere safe. An email reset cannot recover it. AI Notebook has not been independently audited. Use a dedicated password manager for high-value credentials.
+> Choose **Protect notebook** before adding sensitive information. Keep a separate backup and save the passphrase somewhere safe. Set up a [recovery code](docs/guide.md#forgot-your-passphrase) before a lockout. An email reset cannot recover it. AI Notebook has not been independently audited. Use a dedicated password manager for high-value credentials.
 
 [Privacy and limits](docs/guide.md#where-your-data-goes) · [Move desktop data](docs/guide.md#move-from-ai-notebook-desktop) · [Report a security issue](SECURITY.md)
 

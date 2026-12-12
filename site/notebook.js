@@ -409,13 +409,13 @@ function promptPassword(title,details,create,complete,label="Unlock",extra=null)
     if(btn.disabled)return;
     if(!first.value){error.textContent="Enter your passphrase.";return}
     if(create&&first.value!==second.value){error.textContent="Passphrases do not match.";return}
-    btn.disabled=true;error.textContent="Working…";
+    btn.disabled=true;if(extra)extra.disabled=true;error.textContent="Working…";
     const modal=$("modal"),cancel=e=>e.preventDefault();
     modal.addEventListener("cancel",cancel);
     $("closeModal").disabled=true;
     try{await complete(first.value);first.value=second.value=""}
     catch(e){error.textContent=cloudMessage(e)}
-    finally{btn.disabled=false;modal.removeEventListener("cancel",cancel);$("closeModal").disabled=false}
+    finally{btn.disabled=false;if(extra)extra.disabled=false;modal.removeEventListener("cancel",cancel);$("closeModal").disabled=false}
   },"lock","primary");
   for(const f of [first,second])f.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();if(create&&f===first)second.focus();else btn.click()}};
 
@@ -429,7 +429,7 @@ function uiState(){
 }
 function setup(next=()=>{},title="Protect your notebook",connecting=false){
   closeRail();
-  promptPassword(title,"Create a unique passphrase of at least 12 characters. It protects your notes and accounts on every device. An email reset cannot recover it.",true,async pass=>{
+  promptPassword(title,"Create a unique passphrase of at least 12 characters. It protects your notes and accounts on every device. Store it safely. After setup, create a recovery code in Settings & backup.",true,async pass=>{
     if(!await flush())throw Error("Save changes first.");
     await lib.secure(pass);uiState();resetIdle();
     if(connecting){
@@ -535,12 +535,63 @@ async function driveBackup(){
       action("Done",closeModal,null,"plain"));
   }catch(e){toast(e.message||"Could not prepare the encrypted backup.",true)}
 }
+function createRecovery(){
+  closeRail();
+  promptPassword("Create a recovery code","Confirm your current notebook passphrase. This code works only in this browser profile on this site. It replaces any previous code here.",false,async pass=>{
+    const code=await lib.createRecovery(pass);
+    const display=el("pre","recovery-code",code);
+    dialog("Store your recovery code",hint("Save this code separately in your password manager. Anyone with the code and this browser profile can unlock the notebook. This is the only time it will be shown."),
+      display,actions(action("Download code",()=>download("ai-notebook-recovery.txt",code+"\n","text/plain"),"download","plain"),
+      action("Done",closeModal,null,"primary")));
+  },"Create code");
+}
+function recoveryHelp(back,finish){
+  const status=hint("Your notebook is still locked. Keep your local data. Don’t clear site storage or close another unlocked copy.");
+  const save=action("Download locked backup",async()=>{
+    try{
+      const bundle=await lib.backup();
+      download("ai-notebook-locked-"+Date.now()+".ainbweb",JSON.stringify(bundle),"application/octet-stream");
+      status.textContent="Check Downloads. This encrypted copy still requires its original passphrase.";
+    }catch{status.textContent="Could not save a backup. Keep this browser profile intact."}
+  },"download","command");
+  const controls=[action("Back to unlock",back,null,"plain")];
+  if(lib.info.recovery){
+    const use=action("Use recovery code",()=>{
+      promptPassword("Use recovery code","Enter the code created for this notebook in this browser profile.",false,async code=>{
+        const reset=await lib.recover(code);
+        promptPassword("Choose a new passphrase","Use at least 12 characters. This resets this browser and future backups only. Other devices, Puter pairing and old backups keep their original passphrase. The recovery code will be consumed.",true,async pass=>{
+          items=await reset(pass);finish();toast("Passphrase changed. Create a new recovery code in Settings.");
+        },"Reset and unlock",action("Cancel",back,null,"plain"));
+      },"Continue",action("Cancel",back,null,"plain"));
+      const input=$("modalBody").querySelector("input");
+      input.placeholder="Recovery code";input.autocomplete="off";
+    },"lock","primary");
+    controls.push(use);
+  }
+  dialog("Recover access",status,
+    hint(lib.info.recovery?"You can reset this browser’s passphrase with your one-time recovery code.":"No recovery code was set up here. Neither Puter nor GitHub can reset this encryption passphrase."),
+    hint("Check your password manager for this site and any former address. Check Caps Lock, keyboard layout and extra spaces."),
+    hint("If another device is still unlocked, use Settings & backup → Save with a different passphrase if available. Otherwise keep it open and save accessible content securely."),
+    hint("Without a valid key or accessible copy, encrypted entries cannot be recovered. To start separately, use a different browser profile."),save,actions(...controls));
+}
+function rescueBackup(){
+  promptPassword("Save with a different passphrase","Create an independent encrypted backup of all entries, including Accounts and Trash. Choose at least 12 characters. This does not change the notebook or sync passphrase.",true,async pass=>{
+    if(!await flush())throw Error("Save changes first.");
+    const bundle=await lib.rescue(pass);
+    download("ai-notebook-rescue-"+Date.now()+".ainbweb",JSON.stringify(bundle),"application/octet-stream");
+    closeModal();toast("Check Downloads. Test the backup in a separate browser profile.");
+  },"Save backup");
+}
 function settings(){
   closeRail();
   dialog("Settings & backup",
     hint(lib.info.key?"Local mode. Anyone with access to this browser profile can read these notes. Protect your notebook before adding credentials.":"Passphrase protected. Locks after five idle minutes. Keep a separate backup in case you clear browser data."),
     action(lib.info.key?"Set notebook passphrase":"Lock notebook",()=>{closeModal();lockNow()},"lock","command"),
     action("Back up to Google Drive or Proton Drive",driveBackup,"cloud","command"),
+    ...(!lib.info.key?[
+      action(lib.info.recovery?"Replace recovery code":"Create recovery code",createRecovery,"lock","command"),
+      action("Save with a different passphrase",rescueBackup,"download","command")
+    ]:[]),
     action("Download encrypted backup",backup,"download","command"),
     action("Restore encrypted backup",()=>native("restore"),"back","command"),
     action("Import text or Markdown",()=>native("import"),"upload","command"),
@@ -805,10 +856,13 @@ async function init(){
       $("empty").querySelector("h2").textContent="Notebook locked";
       $("closeModal").hidden=true;
       $("modal").oncancel=e=>e.preventDefault();
-      promptPassword("Unlock AI Notebook","Your passphrase stays on this device. Losing it means losing access to protected entries.",false,async pass=>{
-        items=await lib.read(pass);
+      const finish=()=>{
         $("closeModal").hidden=false;$("modal").oncancel=null;closeModal();show();
-      });
+      };
+      const ask=()=>promptPassword("Unlock AI Notebook","Enter your notebook passphrase. This is separate from your Puter login.",false,async pass=>{
+        items=await lib.read(pass);finish();
+      },"Unlock",action("Forgot passphrase?",()=>recoveryHelp(ask,finish),null,"plain"));
+      ask();
     }
   }catch(e){
     $("rail").inert=$("library").inert=true;locked=true;

@@ -9,6 +9,14 @@
 3. Select **Protect notebook** before using sensitive data. Set a unique passphrase of at least 12 characters and save it separately. **Losing the passphrase can mean permanently losing your data.**
 4. Open **Settings & backup → Download encrypted backup**. Keep a copy outside the browser. Clearing site data, a private window closing or device storage eviction can erase the local copy.
 
+## Forgot your passphrase?
+
+- From **Unlock AI Notebook → Forgot passphrase?**, download a locked backup before doing anything else. Keep the original browser data. This copy still requires the original passphrase.
+- Check your password manager and any other unlocked devices. An unlocked copy running this version can export a separate encrypted snapshot via **Settings & backup → Save with a different passphrase**. Restore it in a separate profile. Do not reload an older unlocked tab to get this feature.
+- Before a lockout, choose **Settings & backup → Create recovery code**. Confirm your current passphrase and store the 128-bit random code separately. Anyone with this code and this browser profile can unlock the notebook. A replacement invalidates the previous code in the current profile.
+- Choose **Forgot passphrase? → Use recovery code** to set a new local passphrase. Create another code after use. A code only works in the original profile and site, and is not included in backups or sync. Joining another notebook replaces local recovery settings.
+- A reset changes this browser and subsequent local backups. Existing cloud pairing on this device remains linked. Other devices, new cloud sign-ins and older backups still need the original passphrase. Puter cannot recover it. Without an accessible copy, the passphrase or a previously created code, protected entries cannot be unlocked.
+
 ## Google Drive and Proton Drive backups
 
 1. Choose **Settings & backup → Back up to Google Drive or Proton Drive**. If prompted, protect the notebook with a passphrase. Keep this passphrase separate from the file.
@@ -25,7 +33,7 @@ This is a snapshot, including Accounts and Trash. Make a fresh copy after change
 - On your other device, open the **same site**, select **Cloud sync**, sign into the same permanent Puter account, enter the notebook passphrase and choose **Unlock & merge**. This adds local entries you created or edited to that account. Untouched samples on the joining device are skipped. A different protected local notebook gets re-encrypted under the cloud notebook key when joining. Back up first.
 - **Saved** means saved to this browser. Edits are queued for upload after six quiet seconds. Wait for **Changes uploaded** before switching devices. Use **Cloud sync → Sync now** on the receiving device to fetch changes. Downloads also run at unlock or reconnect when idle. There is no continuous polling. Some sync operations pause editing. If offline or interrupted, unlock and retry sync when connected.
 - A simultaneous edit can produce two copies. Review both before removing one. Sync includes Accounts and Trash. **Delete forever** propagates to other devices. Keep backups independent of sync.
-- **Sign out** ends the provider session and locks the notebook. The encrypted local copy remains linked to that account. Use separate browser profiles for different accounts. This version has no passphrase reset, account unlink or one-click cloud wipe.
+- **Sign out** ends the provider session and locks the notebook. The encrypted local copy remains linked to that account. Use separate browser profiles for different accounts. This version has no cloud passphrase reset, account unlink or one-click cloud wipe.
 - Email identifies the account. The separate notebook passphrase unlocks its contents. A provider password reset cannot recover that key. [Puter authentication](https://docs.puter.com/Auth/signIn/) and [usage limits](https://docs.puter.com/rate-limits-and-quotas/) apply. Verification or credits may be required by the provider. AI Notebook does not request payment. Stay local to avoid provider usage.
 - **Cloud is experimental.** Tests cover the real sign-in popup, blocked popups, interrupted first connections, queued sync and two databases with a simulated provider. A signed-in transfer between two real accounts or devices has not been verified. Test with a harmless note before relying on it.
 
