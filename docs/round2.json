@@ -1,0 +1,67 @@
+{
+  "samples": 11,
+  "measurements": [
+    {
+      "edition": "web",
+      "size": 100,
+      "dom": 11,
+      "heap": 1725564,
+      "heapAfterSearch": 1785636,
+      "edit": {
+        "medianMs": 0.1,
+        "p95Ms": 0.2,
+        "cpuMs": 0.179
+      },
+      "search": {
+        "medianMs": 1.5,
+        "p95Ms": 2.6,
+        "cpuMs": 1.737
+      }
+    },
+    {
+      "edition": "web",
+      "size": 1000,
+      "dom": 11,
+      "heap": 4415804,
+      "heapAfterSearch": 4477432,
+      "edit": {
+        "medianMs": 0.2,
+        "p95Ms": 0.2,
+        "cpuMs": 0.191
+      },
+      "search": {
+        "medianMs": 3.8,
+        "p95Ms": 4.2,
+        "cpuMs": 3.83
+      }
+    },
+    {
+      "edition": "web",
+      "size": 3259,
+      "dom": 11,
+      "heap": 18927792,
+      "heapAfterSearch": 19056284,
+      "edit": {
+        "medianMs": 0.1,
+        "p95Ms": 0.3,
+        "cpuMs": 0.201
+      },
+      "search": {
+        "medianMs": 7.1,
+        "p95Ms": 8.2,
+        "cpuMs": 6.522
+      }
+    }
+  ],
+  "chrome": "158.0.8127.107",
+  "storage": {
+    "entries": 3259,
+    "initialMs": 1441,
+    "savedMs": 0.7000000011175871,
+    "baselinePayload": 13130827,
+    "webPayload": 7936159,
+    "changedPayload": 1141,
+    "fullSyncBody": 7796022,
+    "editSyncBody": 1100
+  }
+}

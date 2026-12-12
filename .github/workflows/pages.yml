@@ -1,0 +1,79 @@
+name: Test and publish AI Notebook
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: cat work/benchmark.json >> "$GITHUB_STEP_SUMMARY"
+
+  publish:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    env:
+      BUNDLE: pages-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Version the offline cache and record the build
+        run: |
+          sed -i "s/ai-notebook-offline-1/ai-notebook-offline-$GITHUB_SHA/" site/sw.js
+          echo "$GITHUB_SHA $BUNDLE" > site/build.txt
+      - id: upload
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: site
+          name: ${{ env.BUNDLE }}
+      - name: Confirm the uploaded artifact is indexed by name and ID
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_ID: ${{ steps.upload.outputs.artifact_id }}
+        run: |
+          test -n "$EXPECTED_ID"
+          for delay in 1 2 4 8 16 32; do
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" |
+              jq -e --arg id "$EXPECTED_ID" --arg name "$BUNDLE" '.artifacts[] | select((.id|tostring)==$id and .name==$name and .expired==false)' ; then
+              exit 0
+            fi
+            sleep "$delay"
+          done
+          exit 1
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: ${{ env.BUNDLE }}
+      - name: Check the published build and every asset
+        env:
+          URL: ${{ steps.deploy.outputs.page_url }}
+        run: bash tests/live.sh

@@ -1,0 +1,118 @@
+{
+  "samples": 11,
+  "measurements": [
+    {
+      "edition": "v1",
+      "size": 100,
+      "dom": 100,
+      "heap": 1667708,
+      "heapAfterSearch": 1701160,
+      "edit": {
+        "medianMs": 17.3,
+        "p95Ms": 21.4,
+        "cpuMs": 18.773
+      },
+      "search": {
+        "medianMs": 1.8,
+        "p95Ms": 17.7,
+        "cpuMs": 5.251
+      }
+    },
+    {
+      "edition": "web",
+      "size": 100,
+      "dom": 11,
+      "heap": 1725956,
+      "heapAfterSearch": 1856664,
+      "edit": {
+        "medianMs": 0.3,
+        "p95Ms": 0.3,
+        "cpuMs": 0.285
+      },
+      "search": {
+        "medianMs": 1.5,
+        "p95Ms": 2.4,
+        "cpuMs": 1.776
+      }
+    },
+    {
+      "edition": "v1",
+      "size": 1000,
+      "dom": 1000,
+      "heap": 4608700,
+      "heapAfterSearch": 4414340,
+      "edit": {
+        "medianMs": 164.6,
+        "p95Ms": 191.7,
+        "cpuMs": 165.315
+      },
+      "search": {
+        "medianMs": 18.9,
+        "p95Ms": 163.9,
+        "cpuMs": 48.4
+      }
+    },
+    {
+      "edition": "web",
+      "size": 1000,
+      "dom": 11,
+      "heap": 4415816,
+      "heapAfterSearch": 7077064,
+      "edit": {
+        "medianMs": 0.3,
+        "p95Ms": 0.5,
+        "cpuMs": 0.342
+      },
+      "search": {
+        "medianMs": 3.9,
+        "p95Ms": 4.4,
+        "cpuMs": 3.953
+      }
+    },
+    {
+      "edition": "v1",
+      "size": 3259,
+      "dom": 3259,
+      "heap": 20000996,
+      "heapAfterSearch": 19473348,
+      "edit": {
+        "medianMs": 571,
+        "p95Ms": 662.1,
+        "cpuMs": 579.809
+      },
+      "search": {
+        "medianMs": 96.1,
+        "p95Ms": 511.7,
+        "cpuMs": 174.9
+      }
+    },
+    {
+      "edition": "web",
+      "size": 3259,
+      "dom": 11,
+      "heap": 18927740,
+      "heapAfterSearch": 36055404,
+      "edit": {
+        "medianMs": 0.3,
+        "p95Ms": 0.4,
+        "cpuMs": 0.301
+      },
+      "search": {
+        "medianMs": 12.3,
+        "p95Ms": 15.3,
+        "cpuMs": 11.034
+      }
+    }
+  ],
+  "chrome": "158.0.8127.107",
+  "storage": {
+    "entries": 3259,
+    "initialMs": 1441,
+    "savedMs": 0.6999999992549419,
+    "baselinePayload": 13130827,
+    "webPayload": 7936159,
+    "changedPayload": 1141,
+    "fullSyncBody": 7796022,
+    "editSyncBody": 1100
+  }
+}

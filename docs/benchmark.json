@@ -1,0 +1,130 @@
+{
+  "samples": 11,
+  "measurements": [
+    {
+      "edition": "v1",
+      "size": 100,
+      "dom": 100,
+      "heap": 1633132,
+      "heapAfterSearch": 1699240,
+      "rendererCount": 3,
+      "rendererRssKiB": 376692,
+      "edit": {
+        "medianMs": 19.1,
+        "p95Ms": 22.8,
+        "cpuMs": 20.38
+      },
+      "search": {
+        "medianMs": 2.8,
+        "p95Ms": 15.1,
+        "cpuMs": 5.275
+      }
+    },
+    {
+      "edition": "web",
+      "size": 100,
+      "dom": 11,
+      "heap": 1728776,
+      "heapAfterSearch": 1788936,
+      "rendererCount": 3,
+      "rendererRssKiB": 370536,
+      "edit": {
+        "medianMs": 0.1,
+        "p95Ms": 0.2,
+        "cpuMs": 0.175
+      },
+      "search": {
+        "medianMs": 1.8,
+        "p95Ms": 2.5,
+        "cpuMs": 1.933
+      }
+    },
+    {
+      "edition": "v1",
+      "size": 1000,
+      "dom": 1000,
+      "heap": 4609160,
+      "heapAfterSearch": 4544596,
+      "rendererCount": 3,
+      "rendererRssKiB": 474300,
+      "edit": {
+        "medianMs": 174,
+        "p95Ms": 210.4,
+        "cpuMs": 176.908
+      },
+      "search": {
+        "medianMs": 22.6,
+        "p95Ms": 163.7,
+        "cpuMs": 53.351
+      }
+    },
+    {
+      "edition": "web",
+      "size": 1000,
+      "dom": 11,
+      "heap": 4418556,
+      "heapAfterSearch": 4480804,
+      "rendererCount": 3,
+      "rendererRssKiB": 376264,
+      "edit": {
+        "medianMs": 0.2,
+        "p95Ms": 0.2,
+        "cpuMs": 0.195
+      },
+      "search": {
+        "medianMs": 4,
+        "p95Ms": 5.6,
+        "cpuMs": 4.401
+      }
+    },
+    {
+      "edition": "v1",
+      "size": 3259,
+      "dom": 3259,
+      "heap": 19945520,
+      "heapAfterSearch": 19473348,
+      "rendererCount": 3,
+      "rendererRssKiB": 558148,
+      "edit": {
+        "medianMs": 611.6,
+        "p95Ms": 710.5,
+        "cpuMs": 633.18
+      },
+      "search": {
+        "medianMs": 86.8,
+        "p95Ms": 499.7,
+        "cpuMs": 171.307
+      }
+    },
+    {
+      "edition": "web",
+      "size": 3259,
+      "dom": 11,
+      "heap": 18930544,
+      "heapAfterSearch": 19274104,
+      "rendererCount": 3,
+      "rendererRssKiB": 398564,
+      "edit": {
+        "medianMs": 0.2,
+        "p95Ms": 0.5,
+        "cpuMs": 0.263
+      },
+      "search": {
+        "medianMs": 7.5,
+        "p95Ms": 8.7,
+        "cpuMs": 7.143
+      }
+    }
+  ],
+  "chrome": "158.0.8127.107",
+  "storage": {
+    "entries": 3259,
+    "initialMs": 1636,
+    "savedMs": 1,
+    "baselinePayload": 13130827,
+    "webPayload": 7936159,
+    "changedPayload": 1141,
+    "fullSyncBody": 7796022,
+    "editSyncBody": 1100
+  }
+}

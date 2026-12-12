@@ -1,0 +1,9 @@
+{
+  "name": "ai-notebook-web",
+  "private": true,
+  "version": "2.0.0",
+  "scripts": {
+    "test": "bash tests/check.sh"
+  },
+  "devDependencies": { "playwright": "1.62.1" }
+}

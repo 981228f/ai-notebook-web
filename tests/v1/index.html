@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'self' file:; script-src 'self' file:; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<title>AI Notebook</title>
+<link rel="stylesheet" href="style.css">
+<script src="notebook.js" defer></script></head>
+<body>
+<aside>
+<div class="brand"><img width="35" height="35" src="../../site/icon.svg" alt="">AI Notebook</div>
+<div class="new-group"><button id="new" title="New note · Ctrl+N"><i data-i="plus"></i>New note</button><button id="newMenu" title="More ways to add" aria-label="New prompt or import"><i data-i="down"></i></button></div>
+<p class="heading">Library</p>
+<nav id="nav"></nav>
+<p class="heading">Tags</p>
+<nav id="tagList"></nav>
+<div class="bottom">
+<button id="vault" title="Passwords and API keys · stored separately"><i data-i="lock"></i>Passwords<i class="end" data-i="arrow"></i></button>
+<button id="settings"><i data-i="gear"></i>Settings &amp; backup</button>
+</div>
+</aside>
+<section id="library">
+<header class="library-header"><h1 id="category">All notes</h1><button id="select" class="icon" title="Select notes to copy together" aria-label="Select multiple"><i data-i="select"></i></button><button id="sort" class="icon" title="Sort notes" aria-label="Sort notes"><i data-i="sort"></i></button></header>
+<label class="search"><i data-i="search"></i><input id="search" autocomplete="off" placeholder="Search notes" aria-label="Search notes"><kbd>Ctrl K</kbd></label>
+<div id="rows"></div>
+<div id="bulk" hidden><button id="context" class="primary"></button><button id="cancelSelect" class="icon" title="Cancel selection"><i data-i="x"></i></button></div>
+</section>
+<main>
+<div id="editor" hidden>
+<header class="bar">
+<button id="kind"><i data-i="note"></i>Note</button>
+<span id="status" role="status"></span><span class="grow"></span>
+<button id="favorite" class="icon" title="Favorite" aria-label="Favorite"><i data-i="star"></i></button>
+<button id="more" class="icon" title="More actions" aria-label="More actions"><i data-i="dots"></i></button>
+</header>
+<div class="paper">
+<textarea rows="1" id="title" spellcheck="false" maxlength="180" placeholder="Untitled" aria-label="Note title"></textarea>
+<div id="tags"></div>
+<textarea id="body" spellcheck="false" aria-label="Note text" placeholder="Start writing…"></textarea>
+</div>
+<footer><small id="stats"></small><span class="grow"></span>
+<button id="fill" class="plain" hidden><i data-i="braces"></i>Fill in</button>
+<button id="copy" class="primary" title="Copy as plain text · Ctrl+Shift+C"><i data-i="copy"></i>Copy for AI</button>
+<button id="restore" class="primary" hidden>Restore note</button>
+</footer>
+</div>
+<div id="empty"><img src="../../site/icon.svg" width="54" height="54" alt=""><h2>Opening your notebook…</h2><p></p></div>
+</main>
+<div id="menu" hidden></div>
+<dialog id="modal"><header><h2></h2><button id="closeModal" class="icon" aria-label="Close"><i data-i="x"></i></button></header><div id="modalBody"></div></dialog>
+<div id="toast" role="status" hidden></div>
+</body></html>
