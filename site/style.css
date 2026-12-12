@@ -204,3 +204,5 @@ footer button{font-size:13px}
 #toast{bottom:75px}
 #menu button{min-height:42px}
 }
+
+#modal button.command .cut{white-space:normal;overflow:visible;line-height:1.3}

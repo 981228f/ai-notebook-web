@@ -1,0 +1,34 @@
+name: Report a bug
+description: Help reproduce an issue using fictional examples.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This is a public discussion. Never include your notebook, backup, passwords, passphrase, sign-in links, tokens or account email. Test with made-up examples only.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where did it happen?
+      options:
+        - First connection or sign-in
+        - Uploading or downloading changes
+        - Backups or restore
+        - Installation or offline mode
+        - Editing, search or copy
+        - Something else
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Device and browser
+      placeholder: Chrome on Android
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you try, what did you expect and what happened?
+      placeholder: Use a sample prompt to describe the steps. Include any error text after removing personal details.
+    validations:
+      required: true

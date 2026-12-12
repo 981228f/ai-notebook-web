@@ -1,3 +1,5 @@
+import {ideaTemplate} from './template.js';
+import {installApp} from './install.js';
 import {Library} from './library.js';
 import {uid} from './storage.js';
 import {loadSDK,identify,remoteHeader,session,cloudMessage} from './sync.js';
@@ -52,20 +54,7 @@ function item(kind,title="",body="",tags=[],favorite=false){
 function starters(){
   const timestamp=Date.now();
   return [
-    item("prompt","Sharpen my idea",`Act as a skeptical product reviewer. Help me decide whether this idea is worth a weekend of work.
-
-My idea
-{{idea}}
-
-Who it’s for
-{{audience}}
-
-Give me three things:
-1. The assumption most likely to be wrong.
-2. A free test I can run today to check it.
-3. A clear result that would make you drop the idea.
-
-Be specific. If a detail is missing, ask one question before you start.`,["Strategy","Ideas"],true),
+    item("prompt","Sharpen my idea",ideaTemplate,["Strategy","Ideas"],true),
     item("note","My AI preferences",`Write in plain English. Lead with the answer and keep it short.
 
 Check changing facts against primary sources. Separate what you verified from what you assumed.
@@ -470,11 +459,11 @@ function native(op,ids){
     const name=entries.length>1?"AI context":entries[0].title;
     download((name.replace(/[^\p{L}\p{N} _-]/gu,"").slice(0,90)||"Note")+".md",entries.map(markdown).join("\n\n---\n\n"));
   }else if(op==="import"||op==="restore"){
-    const f=$("file");f.value="";f.accept=op==="restore"?".ainbweb":".md,.markdown,.txt";
+    const f=$("file");f.value="";f.accept=op==="restore"?".ainbweb,.txt":".md,.markdown,.txt";
     f.onchange=async()=>{
       const file=f.files[0];if(!file)return;
       try{
-        if(op==="import"){
+        if(op==="import"&&!/\.ainbweb\.txt$/i.test(file.name)){
           if(file.size>220000||!/[.](md|markdown|txt)$/i.test(file.name))throw Error("Select a text or Markdown file under 220 KB.");
           add("note",{title:file.name.replace(/\.[^.]+$/,""),body:await file.text()});
         }else{
@@ -501,16 +490,66 @@ async function backup(){
     closeModal();toast("Backup created · keep your passphrase safe");
   }catch{toast("Backup failed. Check device storage.",true)}
 }
+// Offer the OS a sealed, portable snapshot. No provider sign-in, account token or
+// unencrypted entry is involved. Prepare first so each picker has a fresh gesture.
+async function driveBackup(){
+  if(lib.info.key)return setup(driveBackup);
+  if(!await flush())return;
+  try{
+    const data=JSON.stringify(await lib.backup());
+    const name="ai-notebook-"+new Date().toISOString().slice(0,19).replaceAll(":","-")+".ainbweb";
+    const file=new File([data],name,{type:"application/octet-stream"});
+    if(file.size>128*1024*1024)throw Error("This backup exceeds the 128 MiB restore limit.");
+    // Some share sheets reject unknown file extensions. The text still contains only
+    // the wrapped key and encrypted records and is parsed identically on restore.
+    const portable=new File([file],name+".txt",{type:"text/plain"});
+    const status=hint("Choose Google Drive or Proton Drive in your device’s share sheet or file picker. If neither appears, download the file and upload it in the Drive app.");
+    status.setAttribute("role","status");
+    const options=[];
+    function choice(label,iconName,run,success){
+      const button=action(label,async()=>{
+        if(button.disabled)return;
+        button.disabled=true;
+        try{await run();status.textContent=success}
+        catch(e){status.textContent=e.name==="AbortError"?"Canceled. Choose another destination.":"Could not save there. Try Download file instead."}
+        finally{button.disabled=false}
+      },iconName,"command");
+      options.push(button);
+    }
+    if(navigator.share&&navigator.canShare?.({files:[portable]})){
+      choice("Share encrypted file","upload",()=>navigator.share({files:[portable]}),
+        "Check your chosen app for the encrypted .ainbweb.txt file.");
+    }
+    if(window.showSaveFilePicker){
+      choice("Save to a folder","download",async()=>{
+        const handle=await window.showSaveFilePicker({suggestedName:name});
+        const writer=await handle.createWritable();
+        await writer.write(file);
+        await writer.close();
+      },"File saved. Check your Drive app for upload status.");
+    }
+    choice("Download file","download",()=>download(name,data,"application/octet-stream"),
+      "Check Downloads, then upload the file to your preferred Drive.");
+    dialog("Encrypted Drive backup",hint("One-time copy including Accounts and Trash. Keep the notebook passphrase separately. This does not change automatic sync."),
+      status,...options,hint("To open it elsewhere, choose Settings & backup → Restore encrypted backup on that device."),
+      action("Done",closeModal,null,"plain"));
+  }catch(e){toast(e.message||"Could not prepare the encrypted backup.",true)}
+}
 function settings(){
   closeRail();
   dialog("Settings & backup",
     hint(lib.info.key?"Local mode. Anyone with access to this browser profile can read these notes. Protect your notebook before adding credentials.":"Passphrase protected. Locks after five idle minutes. Keep a separate backup in case you clear browser data."),
     action(lib.info.key?"Set notebook passphrase":"Lock notebook",()=>{closeModal();lockNow()},"lock","command"),
+    action("Back up to Google Drive or Proton Drive",driveBackup,"cloud","command"),
     action("Download encrypted backup",backup,"download","command"),
     action("Restore encrypted backup",()=>native("restore"),"back","command"),
     action("Import text or Markdown",()=>native("import"),"upload","command"),
     hint("Alt + N new note  ·  Alt + P new prompt  ·  Alt + C copy  ·  Alt + L lock  ·  Ctrl + K search"),
     hint("The checkbox above the list combines selected notes. AI copies and Markdown exports are plain text. Never paste secrets into notes. This app has not been independently audited."),
+    action("Install AI Notebook",async()=>{
+      const info=await installApp();
+      dialog("Install AI Notebook",hint(info),action("Done",closeModal,null,"plain"));
+    },"download","command"),
     action("Privacy, source & benchmarks",()=>window.open("https://github.com/sailoroarthur/ai-notebook-web","_blank","noopener,noreferrer"),"arrow","command"));
 }
 function scheduleSync(){
@@ -649,7 +688,9 @@ async function connect(){
     await sdk.auth.signOut();closeModal();markCloud("Sign in to sync");if(!lib.info.key)lockNow();
   },null,"plain");
   signout.hidden=true;
-  dialog("Cloud sync",message,warning,progress,actions(signout,go));
+  dialog("Cloud sync",message,warning,progress,actions(signout,go),
+    hint("Prefer a one-time copy instead of connecting an account?"),
+    action("Back up to Google Drive or Proton Drive",driveBackup,"download","command"));
   await prepare();
 }
 $("sync").onclick=connect;
