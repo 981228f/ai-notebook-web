@@ -3,7 +3,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#173e37">
-<meta name="description" content="A private workspace for reusable AI prompts, notes and logins. Use it locally or sync encrypted entries across devices.">
+<meta name="description" content="Turn your best AI prompts into reusable templates. Fill in the blanks, combine notes and copy into any chat. Try it locally without an account.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="AI Notebook · Stop digging through old AI chats">
+<meta property="og:description" content="Save a prompt once. Fill in the blanks for any AI. Try it without an account.">
+<meta property="og:url" content="https://sailoroarthur.github.io/ai-notebook-web/">
+<meta property="og:image" content="https://sailoroarthur.github.io/ai-notebook-web/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="AI Notebook showing a prompt with blanks for your idea and audience.">
+<meta name="twitter:card" content="summary_large_image">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://api.puter.com https://*.puter.com wss://*.puter.com https://puter.com; base-uri 'none'; form-action 'none'; frame-src https://puter.com https://*.puter.com">
 <link rel="icon" href="icon.svg"><link rel="manifest" href="app.webmanifest">
 <title>AI Notebook · Prompts, notes & accounts</title>
@@ -19,7 +28,7 @@
 <p class="heading">Tags</p>
 <nav id="tagList"></nav>
 <div class="bottom">
-<button id="sync"><i data-i="cloud"></i><span>Cloud sync<small id="cloudHint">Connect account</small></span><i class="end" data-i="arrow"></i></button>
+<button id="sync"><i data-i="cloud"></i><span>Cloud sync<small id="cloudHint" aria-live="polite">Connect account</small></span><i class="end" data-i="arrow"></i></button>
 <button id="lock"><i data-i="lock"></i><span id="lockLabel">Protect notebook</span></button>
 <button id="settings"><i data-i="gear"></i>Settings &amp; backup</button>
 </div>

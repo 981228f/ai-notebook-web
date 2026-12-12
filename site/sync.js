@@ -1,16 +1,81 @@
 import {validId,header,mapLimit,uid,unpack} from './storage.js';
 const root='ainb1.root',prefix='ainb1.r.';
 const flags={disableSharing:true};
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+function category(err){
+  const inner=err?.error;
+  const code=String(err?.code||inner?.code||(typeof inner==='string'?inner:'')).toLowerCase();
+  const status=err?.status??inner?.status;
+  if(['popup_blocked','auth_window_closed','auth_timeout'].includes(code))return code;
+  if(/verification|verify/.test(code))return 'verify';
+  if(status===401||/unauthorized|auth_canceled|token_auth_failed/.test(code))return 'auth';
+  if(status===402||/quota|insufficient|spending_limit/.test(code))return 'quota';
+  if(status===403||/forbidden|denied/.test(code))return 'denied';
+  if(status===429||/rate_limit|too_many_requests/.test(code))return 'rate';
+  if([0,408,425,500,502,503,504].includes(status)||
+     /request_timeout|network_error|internal_server_error|service_unavailable/.test(code)||
+     /network error|failed to fetch|networkerror|timed out/i.test(err?.message||inner?.message||''))return 'temporary';
+  return '';
+}
+export function cloudMessage(err){
+  const messages={
+    popup_blocked:'Allow pop-ups for this site, then select Sign in with Puter again.',
+    auth_window_closed:'Sign-in closed before it finished. Complete sign-in in the Puter window.',
+    auth_timeout:'Sign-in expired. Start sign-in again.',
+    auth:'Your session expired. Sign out and sign in again with the same account.',
+    verify:'Complete account verification in Puter, then reconnect.',
+    quota:'Puter storage or usage limit reached. Check your account before retrying.',
+    denied:'Puter denied access. Check your account permissions.',
+    rate:'Puter is limiting requests. Wait a few minutes, then sync again.',
+    temporary:'The connection is still unavailable. Your changes are saved locally. Try again later.'
+  };
+  return messages[category(err)]||(err instanceof Error?err.message:'Cloud connection failed. Your local notebook is available.');
+}
+// Never replay an interactive sign-in. Retry only reads and idempotent KV operations.
+// The SDK cannot cancel writes. Do not race an outstanding write against a timeout.
+async function request(run,progress,read=true){
+  const delays=[500,1500,4000];
+  for(let i=0;;i++){
+    let timer;
+    try{
+      if(!read)return await run();
+      const deadline=new Promise((_,reject)=>{
+        timer=setTimeout(()=>reject({code:'request_timeout'}),12000);
+      });
+      return await Promise.race([run(),deadline]);
+    }catch(e){
+      const kind=category(e);
+      const delay=Math.max(delays[i]||0,1000*Number(e?.retry_after??e?.error?.retry_after??0),kind==='rate'?2000:0);
+      if(!navigator.onLine||!['temporary','rate'].includes(kind)||i>=delays.length||
+         !Number.isFinite(delay)||delay>10000)throw e;
+      progress('Retrying connection '+(i+1)+' of '+delays.length+'…');
+      await wait(delay+Math.random()*200);
+    }finally{clearTimeout(timer)}
+  }
+}
+export function session(sdk,progress=()=>{}){
+  const token=sdk.authToken;
+  const call=(target,name,args,read)=>request(()=>{
+    if(sdk.authToken!==token||!sdk.auth.isSignedIn())throw Error('Account changed. Reconnect to sync.');
+    return target[name](...args);
+  },progress,read);
+  return {
+    auth:{isSignedIn:()=>sdk.auth.isSignedIn(),getUser:()=>call(sdk.auth,'getUser',[],true)},
+    kv:Object.fromEntries(['get','list','set','del'].map(name=>
+      [name,(...args)=>call(sdk.kv,name,args,name==='get'||name==='list')]))
+  };
+}
+
 let loading;
-export function loadSDK(){
+export function loadSDK(progress=()=>{}){
   if(window.puter)return Promise.resolve(window.puter);
-  if(!loading)loading=new Promise((ok,no)=>{
+  if(!loading)loading=request(()=>new Promise((ok,no)=>{
     const tag=document.createElement('script');
     tag.src='./puter-2.6.5.js';
     tag.onload=()=>window.puter?ok(window.puter):no(Error('Cloud client unavailable.'));
-    tag.onerror=()=>{loading=null;no(Error('Cloud client unavailable. Check your connection.'))};
+    tag.onerror=()=>{tag.remove();no({code:'network_error'})};
     document.head.append(tag);
-  });
+  }),progress,false).catch(e=>{loading=null;throw e});
   return loading;
 }
 export async function identify(p){
@@ -26,7 +91,12 @@ export async function remoteHeader(kv){
 }
 export async function register(kv,info){
   const ok=await kv.set(root,header(info),{...flags,onlyIfAbsent:true});
-  if(!ok)throw Error('Cloud notebook already exists. Reconnect to unlock it.');
+  // A lost response can mean our original conditional write actually succeeded.
+  if(!ok){
+    const saved=await remoteHeader(kv);
+    if(!saved||['wrapped','iv','salt'].some(k=>saved[k]!==info[k]))
+      throw Error('Cloud notebook already exists. Reconnect to unlock it.');
+  }
 }
 export function checkAccount(info,user,remote){
   if(!info.cloud||info.cloud.uuid!==user.uuid||remote?.wrapped!==info.wrapped)

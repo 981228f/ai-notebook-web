@@ -1,6 +1,6 @@
 import {Library} from './library.js';
 import {uid} from './storage.js';
-import {loadSDK,identify,remoteHeader} from './sync.js';
+import {loadSDK,identify,remoteHeader,session,cloudMessage} from './sync.js';
 "use strict";
 const $ = id => document.getElementById(id);
 const shapes = {
@@ -425,7 +425,7 @@ function promptPassword(title,details,create,complete,label="Unlock",extra=null)
     modal.addEventListener("cancel",cancel);
     $("closeModal").disabled=true;
     try{await complete(first.value);first.value=second.value=""}
-    catch(e){error.textContent=e.message||"Could not unlock this notebook."}
+    catch(e){error.textContent=cloudMessage(e)}
     finally{btn.disabled=false;modal.removeEventListener("cancel",cancel);$("closeModal").disabled=false}
   },"lock","primary");
   for(const f of [first,second])f.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();if(create&&f===first)second.focus();else btn.click()}};
@@ -438,12 +438,15 @@ function uiState(){
   $("lockLabel").textContent=lib.info.key?"Protect notebook":"Lock notebook";
   markCloud(lib.info.cloud?"Sync pending":"Connect account");
 }
-function setup(next=()=>{},title="Protect your notebook"){
+function setup(next=()=>{},title="Protect your notebook",connecting=false){
   closeRail();
   promptPassword(title,"Create a unique passphrase of at least 12 characters. It protects your notes and accounts on every device. An email reset cannot recover it.",true,async pass=>{
     if(!await flush())throw Error("Save changes first.");
-    await lib.secure(pass);closeModal();uiState();resetIdle();
-    try{await next()}catch(e){toast(e.message||"Cloud sync failed. Retry from Cloud sync.",true)}
+    await lib.secure(pass);uiState();resetIdle();
+    if(connecting){
+      for(const field of $("modalBody").querySelectorAll("input")){field.value="";field.disabled=true}
+      try{await next()}catch(e){closeModal();markCloud("Connect account");toast(cloudMessage(e),true)}
+    }else{closeModal();await next()}
   },"Protect");
 }
 async function lockNow(){
@@ -520,8 +523,16 @@ function scheduleSync(){
 // Pause editing only during an explicit download. Background saves never replace the editor.
 async function sync(download=true,manual=false){
   if(!lib.info.cloud||locked)return;
-  if(syncing){if(!download)scheduleSync();else if(manual)toast("Upload still running. Sync again shortly.");return}
-  if(!navigator.onLine){markCloud("Offline · saved locally");return}
+  if(syncing){
+    if(!download){scheduleSync();return}
+    if(manual){
+      markCloud("Sync queued…");
+      await syncing.catch(()=>{});
+      if(!locked)return sync(true,true);
+    }
+    return;
+  }
+  if(!navigator.onLine){markCloud("Offline · saved locally");if(manual)toast("Offline. Your notebook will sync when you reconnect.");return}
   if(download&&($("modal").open||changes.size||inflight)&&!manual)return;
   if(download&&!(await flush()))return;
   clearTimeout(autoTimer);autoTimer=null;
@@ -529,7 +540,7 @@ async function sync(download=true,manual=false){
   if(download){for(const id of ["rail","library","editor","empty"])$(id).inert=true}
   markCloud("Syncing…");
   const work=(async()=>{
-    const p=await loadSDK();
+    const p=session(await loadSDK(markCloud),markCloud);
     const delta=await lib.sync(p,download);
     if(delta){
       const id=current?.id;
@@ -544,7 +555,7 @@ async function sync(download=true,manual=false){
   try{await work}
   catch(e){
     markCloud("Retry sync");
-    if(manual)toast(e instanceof Error?e.message:"Cloud unavailable. Saved locally.",true);
+    if(manual)toast(cloudMessage(e),true);
   }finally{
     syncing=null;
     if(download)for(const id of ["rail","library","editor","empty"])$(id).inert=false;
@@ -555,18 +566,51 @@ async function sync(download=true,manual=false){
 async function connect(){
   closeRail();
   if(!await flush())return;
-  const message=el("p","hint",lib.info.cloud?
+  const message=hint(lib.info.cloud?
     "Connected as "+lib.info.cloud.username+". Changes upload after editing. Sync now to fetch other devices.":
-    "Use the same Puter account on every device. Sign in by email or Google in the Puter window. A separate notebook passphrase encrypts your data.");
-  const warning=el("p","hint","Puter stores encrypted entries and sees account and transfer metadata. Usage limits and verification may apply. Sync includes accounts and Trash. No AI service receives your data.");
-  const go=action("Loading…",async()=>{
+    "Sign in once with your Puter account. Then use a separate notebook passphrase to encrypt your entries.");
+  const warning=hint("Puter stores encrypted entries and sees account and transfer metadata. Usage limits and verification may apply. Sync includes accounts and Trash.");
+  const progress=el("p","hint");
+  progress.setAttribute("role","status");
+  const active=()=>progress.isConnected&&$("modal").open;
+  const report=text=>{
+    if(active())progress.textContent=text;
+    else if($("modal").open&&$("modalBody").querySelector(".warning"))
+      $("modalBody").querySelector(".warning").textContent=text;
+    else markCloud(text);
+  };
+  let sdk;
+  function ready(){
+    const signed=sdk?.auth.isSignedIn();
+    signout.hidden=!signed;
+    go.lastChild.textContent=!sdk?"Retry connection":!signed?"Sign in with Puter":lib.info.cloud?"Sync now":"Connect notebook";
+    go.disabled=false;signout.disabled=false;
+  }
+  async function prepare(){
     go.disabled=true;
+    report("Loading the sign-in window…");
+    try{sdk=await loadSDK(report);report("")}
+    catch(e){report(cloudMessage(e))}
+    finally{ready()}
+  }
+  const go=action("Loading…",async()=>{
+    if(go.disabled)return;
+    if(!sdk)return prepare();
+    go.disabled=signout.disabled=true;
     try{
-      const p=window.puter;
-      if(!p.auth.isSignedIn())await p.auth.signIn({attempt_temp_user_creation:false});
-      const user=await identify(p);
+      if(!sdk.auth.isSignedIn()){
+        report("Finish signing in using the Puter window. This page will continue automatically.");
+        go.lastChild.textContent="Signing in…";
+        await sdk.auth.signIn({attempt_temp_user_creation:false});
+      }
+      if(!active())return;
       if(lib.info.cloud){closeModal();return await sync(true,true)}
+      go.lastChild.textContent="Connecting…";
+      report("Checking your notebook…");
+      const p=session(sdk,report);
+      const user=await identify(p);
       const h=await remoteHeader(p.kv);
+      if(!active())return;
       if(h&&lib.info.wrapped!==h.wrapped){
         promptPassword("Open cloud notebook","Signed in as "+user.username+". Enter your existing notebook passphrase. Your non-sample entries here will also be added to this account.",false,async pass=>{
           items=await lib.join(p,user,h,pass,items);
@@ -575,26 +619,38 @@ async function connect(){
         return;
       }
       const link=async()=>{
-        await lib.linkNew(p,user);closeModal();uiState();await sync(true,true);
+        report("Connecting…");
+        await lib.linkNew(p,user);
+        closeModal();uiState();await sync(true,true);
       };
-      if(lib.info.key)setup(link,"Encrypt & sync with "+user.username);
-      else dialog("Sync with "+user.username+"?",hint("Upload the encrypted notebook, including saved accounts and Trash, to this Puter account."),
-        actions(action("Cancel",closeModal,null,"plain"),action("Enable sync",()=>link().catch(e=>{closeModal();toast(e.message,true)}),"cloud","primary")));
+      if(lib.info.key)setup(link,"Encrypt & sync with "+user.username,true);
+      else{
+        const cancel=action("Cancel",closeModal,null,"plain");
+        const confirm=action("Enable sync",async()=>{
+          const modal=$("modal"),prevent=e=>e.preventDefault();
+          modal.addEventListener("cancel",prevent);
+          confirm.disabled=cancel.disabled=$("closeModal").disabled=true;
+          try{await link()}catch(e){report(cloudMessage(e))}
+          finally{
+            confirm.disabled=cancel.disabled=$("closeModal").disabled=false;
+            modal.removeEventListener("cancel",prevent);
+          }
+        },"cloud","primary");
+        progress.textContent="";
+        dialog("Sync with "+user.username+"?",hint("Upload the encrypted notebook, including saved accounts and Trash, to this Puter account."),
+          progress,actions(cancel,confirm));
+      }
     }catch(e){
-      message.textContent=e instanceof Error?e.message:"Could not connect. Check the popup, your account and network. Local entries are unchanged.";
-    }finally{go.disabled=false}
+      if(active())report(cloudMessage(e));
+    }finally{ready()}
   },"cloud","primary");
   go.disabled=true;
   const signout=action("Sign out",async()=>{
-    await window.puter.auth.signOut();closeModal();markCloud("Sign in to sync");if(!lib.info.key)lockNow();
+    await sdk.auth.signOut();closeModal();markCloud("Sign in to sync");if(!lib.info.key)lockNow();
   },null,"plain");
   signout.hidden=true;
-  dialog("Cloud sync",message,warning,actions(signout,go));
-  try{
-    const p=await loadSDK();go.disabled=false;
-    signout.hidden=!p.auth.isSignedIn();
-    go.lastChild.textContent=p.auth.isSignedIn()?(lib.info.cloud?"Sync now":"Connect notebook"):"Sign in with Puter";
-  }catch{message.textContent="Connect to the internet and retry. Your local notebook is still available."}
+  dialog("Cloud sync",message,warning,progress,actions(signout,go));
+  await prepare();
 }
 $("sync").onclick=connect;
 function options(){

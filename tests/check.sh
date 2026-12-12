@@ -11,4 +11,5 @@ curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:8758/ -o /dev/null
 kill -0 "$server"
 node tests/ui.cjs
 node tests/cloud.cjs
+node tests/connection.cjs
 node tests/bench.cjs
