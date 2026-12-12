@@ -11,36 +11,34 @@ const click=(p,name)=>p.getByRole("button",{name,exact:true}).click();
  p.on("pageerror",e=>errors.push(e.message));
  p.on("request",r=>{if(!r.url().startsWith(base))foreign.push(new URL(r.url()).hostname)});
  const clipboard=()=>p.evaluate(()=>navigator.clipboard.readText());
- await p.goto(base+"start.html");
+ // Legacy social links must go straight to the notebook.
+ await p.goto(base+"start.html",{waitUntil:"commit"});
+ await p.waitForURL(base);
+ await p.locator(".row").first().waitFor();
  for(const width of [320,390,768,900,1350]){
    await p.setViewportSize({width,height:850});
    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),"Overflow at "+width);
  }
- await p.fill("#idea","<b>sample</b> $&");
- await p.fill("#audience","");
+ assert((await p.inputValue("#body")).includes("{{idea}}"));
+ await p.locator("#fill").click();
+ const fields=p.locator("dialog textarea");
+ await fields.first().fill("<b>sample</b> $&");
+ await fields.last().fill("Music students");
  await click(p,"Copy filled prompt");
- assert((await p.textContent("#status")).includes("both fields"));
- await p.fill("#audience","Music students");
- await click(p,"Copy filled prompt");
+ await p.locator("dialog").waitFor({state:"hidden"});
  const text=await clipboard();
  assert(text.includes("Music students")&&text.includes("<b>sample</b> $&")&&!text.includes("{{"));
- assert.equal(await p.locator("#preview b").count(),0);
- await click(p,"Copy agent prompt");
- assert((await clipboard()).includes("githubusercontent.com/sailoroarthur/ai-notebook-web/main/INSTALL.md"));
- await click(p,"Install app");
- assert((await p.textContent("#notice")).length>20);
- assert.deepEqual(await p.evaluate(()=>indexedDB.databases()),[]);
+ await p.locator("#settings").click();
+ await click(p,"Install AI Notebook");
+ await p.getByRole("heading",{name:"Install AI Notebook"}).waitFor();
+ await click(p,"Done");
  assert.deepEqual(foreign,[]);
- await p.getByRole("link",{name:/Open notebook/}).click();
- await p.locator(".row").first().waitFor();
- assert.equal(p.url(),base);
- assert((await p.inputValue("#body")).includes("{{idea}}"));
  const manifest=await p.evaluate(async()=>await (await fetch("app.webmanifest")).json());
  for(const icon of manifest.icons.filter(i=>i.type==="image/png")){
    const dims=await p.evaluate(async src=>{const i=new Image();i.src=src;await i.decode();return i.width+"x"+i.height},icon.src);
    assert.equal(dims,icon.sizes);
  }
- console.log("Public demo, clipboard, mobile widths, install prompt, launcher links and manifest passed");
+ console.log("Legacy redirect, clipboard, mobile widths, install guide and manifest passed");
  await p.evaluate(()=>{
    window.showSaveFilePicker=async()=>({createWritable:async()=>({
      write:async file=>{window.saved=await file.text()},close:async()=>{window.closedFile=true}

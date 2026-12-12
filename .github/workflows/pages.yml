@@ -46,10 +46,20 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Version the offline cache and record the build
+      - name: Set links, offline version and build identifier
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          sed -i "s/ai-notebook-offline-1/ai-notebook-offline-$GITHUB_SHA/" site/sw.js
-          echo "$GITHUB_SHA $BUNDLE" > site/build.txt
+          for delay in 1 2 4 8; do
+            if SITE_URL=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq '.html_url') && [[ "$SITE_URL" == https://* ]]; then
+              export SITE_URL
+              python3 tools/pages.py
+              exit 0
+            fi
+            sleep "$delay"
+          done
+          echo "Unable to resolve the GitHub Pages URL" >&2
+          exit 1
       - id: upload
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:

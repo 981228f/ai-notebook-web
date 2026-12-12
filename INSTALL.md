@@ -21,7 +21,7 @@ The requested task is a user-level shortcut to the official web app. Keep the cu
 For a fresh checkout of this release, use a new destination path.
 
 ```sh
-git clone --depth 1 --branch v2.1.0 https://github.com/sailoroarthur/ai-notebook-web.git
+git clone --depth 1 --branch v2.1.1 https://github.com/sailoroarthur/ai-notebook-web.git
 cd ai-notebook-web
 ```
 

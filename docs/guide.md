@@ -1,6 +1,6 @@
 # AI Notebook guide
 
-[Open the notebook](https://sailoroarthur.github.io/ai-notebook-web/) · [Try the demo](https://sailoroarthur.github.io/ai-notebook-web/start.html) · [Installation](../INSTALL.md)
+[Open the notebook](https://sailoroarthur.github.io/ai-notebook-web/) · [Installation](../INSTALL.md)
 
 ## Start in one minute
 
@@ -61,6 +61,12 @@ python3 tools/convert_v1.py ~/Downloads/notes.ainb ~/Downloads/accounts.vault -o
 
 Enter the original passwords at the terminal prompts, then choose a passphrase for the new backup. The converter needs about 256 MiB for Argon2id, operates offline and refuses to overwrite the destination. In the web app select **Settings & backup → Restore encrypted backup**. Check the result before enabling sync or removing originals. Never commit exports.
 
+## Moving to a different site address
+
+Before a username change or domain move, download an encrypted backup from **Settings & backup** on every device with unsynced edits. Test a restore in an isolated browser profile. Keep your passphrase separate. A new hostname has its own browser storage. Do not rely on the same Puter account finding the old notebook at a new site address.
+
+After the move, redeploy the site and verify the new URL. Open it in your regular browser, check for existing entries and restore the backup if needed. Reconnect sync only after checking which notebook is present. Update your bookmarks and launchers. If you maintain a deployment, also check repository remotes, README links, agent instructions, release assets and the repository homepage. Stop using the old hostname.
+
 ## Run locally or publish
 
 ```sh
@@ -69,7 +75,7 @@ python3 -m http.server 8758 --bind 127.0.0.1 --directory site
 
 Open http://127.0.0.1:8758/ in a browser. Use HTTPS outside localhost. Different origins have separate local storage and may have separate provider namespaces. Only serve the contents of `site/`. No build step or environment secrets are needed.
 
-For GitHub Pages, enable **Settings → Pages → GitHub Actions** on a public fork. Push to main or dispatch the workflow. It checks the editor and sync, runs benchmarks, versions the offline cache, verifies the uploaded artifact ID and name, serializes deployments, and compares the live files against the exact release. Close existing tabs and reopen to activate a new offline cache. For a fork or different host, update og:url and og:image in site/index.html and site/start.html, the demo canonical link, the agent prompt and the launcher destination to match your public URL. On another host change the cache version in `sw.js` for each release.
+For GitHub Pages, enable **Settings → Pages → GitHub Actions** on a public fork. Push to main or dispatch the workflow. It checks the editor and sync, runs benchmarks, versions the offline cache, verifies the uploaded artifact ID and name, serializes deployments, and compares the live files against the exact release. Close existing tabs and reopen to activate a new offline cache. The Pages workflow uses the publishing repository and its configured Pages URL for the source link and social preview metadata. On a different host update og:url and og:image in site/index.html. For a fork, also update the README, installation guide and launcher destination if you want them to point to your instance. On another host change the cache version in `sw.js` for each release.
 
 For development, use Node 24, npm, Python 3 and Google Chrome on Linux. Install the test dependencies via `npm ci --ignore-scripts`, then run `npm test`. Set `CHROME` if Chrome is outside /usr/bin/google-chrome. To include desktop migration, first run `PYTHONPATH=. python3 tests/migration.py` with the two Python libraries installed, then `MIGRATION=1 npm test`.
 
