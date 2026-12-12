@@ -1,5 +1,5 @@
 const CACHE='ai-notebook-offline-1';
-const STATIC=['./','./index.html','./icon.svg','./template.js','./install.js','./icon-192.png','./icon-512.png','./icon-180.png','./style.css','./notebook.js','./storage.js','./library.js','./sync.js','./app.webmanifest'];
+const STATIC=['./','./index.html','./icon.svg','./template.js','./install.js','./icon-192.png','./icon-512.png','./icon-180.png','./style.css','./notebook.js','./storage.js','./library.js','./kit.js','./words.js','./sync.js','./app.webmanifest'];
 const allowed=new Set(STATIC.map(url=>new URL(url,self.registration.scope).href));
 self.addEventListener('install',event=>event.waitUntil(
   caches.open(CACHE).then(cache=>cache.addAll(STATIC.map(url=>new Request(url,{cache:'reload'}))))

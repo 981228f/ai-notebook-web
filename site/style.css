@@ -208,3 +208,10 @@ footer button{font-size:13px}
 #modal button.command .cut{white-space:normal;overflow:visible;line-height:1.3}
 
 .recovery-code{user-select:all;overflow-wrap:anywhere;white-space:pre-wrap;padding:14px;background:#edf5ef;border-radius:8px;font-size:17px}
+.kit-warning{background:#fff1e8;color:#883820;border-left:3px solid #bb572a;padding:12px;border-radius:6px;font-size:13px;font-weight:700;line-height:1.5}
+.kit-id{display:block;font:600 13px monospace;letter-spacing:1px;margin:14px 0 8px}
+.kit-grid{display:grid;gap:8px;grid-template-columns:1fr 1fr}
+.kit-grid button.command{border:1px solid #bed6ce;color:var(--teal);justify-content:center}
+.kit-grid .requested{background:var(--soft)}
+.kit-manual summary{cursor:pointer;color:var(--teal);font-weight:600;padding:8px 0}
+.kit-manual input{font-size:16px}

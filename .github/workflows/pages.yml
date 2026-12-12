@@ -48,7 +48,6 @@ jobs:
           persist-credentials: false
       - name: Set links, offline version and build identifier
         env:
-          RECOVERY_EMAILJS: ${{ vars.RECOVERY_EMAILJS }}
           GH_TOKEN: ${{ github.token }}
         run: |
           for delay in 1 2 4 8; do

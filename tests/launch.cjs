@@ -51,6 +51,7 @@ const click=(p,name)=>p.getByRole("button",{name,exact:true}).click();
  await p.locator("#settings").click();
  await click(p,label);
  const pass="temporary example only";
+ await require("./save-kit.cjs")(p);
  await p.locator("dialog input").first().fill(pass);
  await p.locator("dialog input").last().fill(pass);
  await click(p,"Protect");

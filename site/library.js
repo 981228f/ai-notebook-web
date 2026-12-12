@@ -40,10 +40,12 @@ export class Library {
     this.track(rows);
     return entries;
   }
-  async secure(pass){
+  async secure(pass,kit){
     if(!this.info.key)throw Error('Already protected.');
     const entries=await this.decodeAll(await this.db.all(),this.key);
-    const info=await protect((await guest()).key,pass);
+    const fresh=(await guest()).key;
+    const info=await protect(fresh,pass);
+    if(kit)info.kit={id:kit.id,...await protect(fresh,kit.phrase)};
     const key=await unlock(info,pass);
     const put=await this.encodeAll(key,entries);
     await this.db.commit({info,put,clear:true});
@@ -66,6 +68,23 @@ export class Library {
     for(const id of remove)this.revisions.delete(id);
     return put.reduce((sum,r)=>sum+(r.box?.length||0),0);
   }
+  async enableKit(pass,kit,p){
+    const previous=this.info;
+    const key=await unlock(previous,pass,true);
+    const wrapped={id:kit.id,...await protect(key,kit.phrase)};
+    if(previous.cloud){
+      const remote=await remoteHeader(p.kv);
+      checkAccount(previous,await identify(p),remote);
+      if(remote.kit)throw Error("This cloud notebook already has a kit. Use the original PDFs.");
+      const saved=await p.kv.set("ainb1.kit",wrapped,{disableSharing:true,onlyIfAbsent:true});
+      if(!saved)throw Error("Cloud kit already exists. Reconnect before continuing.");
+    }
+    await this.exclusive(async()=>{
+      if(this.info!==previous)throw Error("Notebook changed. Try again.");
+      const info={...previous,kit:wrapped};
+      await this.db.commit({info});this.info=info;
+    });
+  }
   async createRecovery(pass){
     const key=await unlock(this.info,pass,true);
     const code=uid();
@@ -81,9 +100,19 @@ export class Library {
     let key;
     try{key=await unlock(previous.recovery,code,true)}
     catch{throw Error("Invalid recovery code for this notebook.")}
+    return this.resetWith(previous,key);
+  }
+  async recoverKit(phrase){
+    const previous=this.info;
+    return this.resetWith(previous,await unlock(previous.kit,phrase,true));
+  }
+  resetWith(previous,key){
+    const until=Date.now()+120000;
     return async pass=>{
+      if(Date.now()>until)throw Error("Recovery expired. Start again.");
       if(previous!==this.info)throw Error("Recovery session expired.");
       const info=await protect(key,pass);
+      if(previous.kit)info.kit=previous.kit;
       // Keep the original cloud key identifier. No remote credential is rewritten.
       if(previous.cloud){
         info.cloud=previous.cloud;
@@ -111,9 +140,9 @@ export class Library {
     const records=(await this.db.all()).filter(r=>!r.removed).map(({rev,box})=>({rev,box}));
     return {format:'ai-notebook-1',info:header(this.info),records};
   }
-  async restore(bundle,pass,existing){
+  async restore(bundle,pass,existing,fromKit=false){
     if(bundle.format!=='ai-notebook-1'||!Array.isArray(bundle.records))throw Error('Choose a web notebook backup.');
-    const other=await unlock(bundle.info,pass);
+    const other=await unlock(fromKit?bundle.info.kit:bundle.info,pass);
     const incoming=await mapLimit(bundle.records,r=>unpack(other,r));
     const byId=new Map(existing.map(n=>[n.id,n]));
     const additions=[];
@@ -137,9 +166,13 @@ export class Library {
     await this.db.commit({info});
     this.info=info;
   }
-  async join(p,user,cloud,pass,local){
-    const key=await unlock(cloud,pass);
+  async join(p,user,cloud,pass,local,phrase){
     const info={...header(cloud),cloud:user};
+    if(phrase){
+      const raw=await unlock(cloud.kit,phrase,true);
+      Object.assign(info,await protect(raw,pass),{cloudWrapped:cloud.wrapped});
+    }
+    const key=await unlock(info,pass);
     checkAccount(info,await identify(p),await remoteHeader(p.kv));
     const {put}=await pull(p.kv,key,[]);
     const remote=await this.decodeAll(put,key);
@@ -151,7 +184,12 @@ export class Library {
     return remote.concat(extras);
   }
   async sync(p,download=true){
-    checkAccount(this.info,await identify(p),await remoteHeader(p.kv));
+    const remote=await remoteHeader(p.kv);
+    checkAccount(this.info,await identify(p),remote);
+    if(remote.kit&&!this.info.kit)await this.exclusive(async()=>{
+      const info={...this.info,kit:remote.kit};
+      await this.db.commit({info});this.info=info;
+    });
     const pending=await this.exclusive(async()=>{
       const dirty=[...this.revisions.values()].filter(r=>r.dirty);
       if(!dirty.length)return [];

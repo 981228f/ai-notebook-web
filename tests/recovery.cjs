@@ -14,14 +14,15 @@ const base=process.env.URL||'http://127.0.0.1:8758/';
    return JSON.parse(fs.readFileSync(await (await event).path(),'utf8'));
  };
  await p.goto(base);await p.locator('.row').first().waitFor();
- await p.click('#lock');await enter(first);await press('Protect');
+ // Reproduce a pre-kit notebook, then exercise the original one-time code path.
+ await p.evaluate(async pass=>{
+   const {Library}=await import('./library.js');
+   const lib=await Library.open();await lib.read();await lib.secure(pass);
+ },first);
+ await p.reload();await field.waitFor();await enter(first);await press('Unlock');
  await p.locator('dialog').waitFor({state:'hidden'});
  await p.click('#lock');await press('Forgot my password?');
  await p.getByText(/No recovery code was set up/).waitFor();
- await press('Email me instructions');
- const guide=p.waitForEvent('download');await press('Download instructions');
- assert.match(fs.readFileSync(await (await guide).path(),'utf8'),/Use recovery code/);
- await press('Back');
  const old=await download('Download locked backup');
  assert.equal(old.records.length,5);
  await press('Back to unlock');await enter(first);await press('Unlock');
@@ -50,32 +51,9 @@ const base=process.env.URL||'http://127.0.0.1:8758/';
      for(const record of bundle.records)await unpack(key,record);
    }
  },{old,rescue,first,next});
+ await p.click('#settings');await press('Create 24-word recovery kit');
+ await require('./save-kit.cjs')(p);await enter(next);await press('Activate kit');
+ await p.getByText(/Recovery kit .* active/).waitFor();
  console.log('Locked export, rescue backup, wrong code, one-time reset, old pass rejection and reload passed');
- if(!process.env.URL){
-   const q=await browser.newPage({serviceWorkers:'block'});
-   q.setDefaultTimeout(5000);
-   const click=name=>q.getByRole('button',{name,exact:true}).click();
-   await q.route(base,async route=>{
-     const response=await route.fetch();
-     const body=(await response.text()).replace('</head>','<meta name="recovery-email" content="public service_test template_test"></head>').replace("connect-src 'self'","connect-src 'self' https://api.emailjs.com");
-     await route.fulfill({response,body});
-   });
-   const requests=[];
-   await q.route('https://api.emailjs.com/**',async route=>{
-     requests.push(route.request().postDataJSON());
-     await route.fulfill({status:requests.length===1?429:200,body:'OK',headers:{'Access-Control-Allow-Origin':'*'}});
-   });
-   await q.goto(base);await q.locator('.row').first().waitFor();await q.click('#lock');
-   for(const f of await q.locator('dialog input').all())await f.fill(first);
-   await click('Protect');await q.click('#lock');await click('Forgot my password?');await click('Email me instructions');
-   await q.locator('input[type=email]').fill('invalid');await click('Send instructions');
-   assert.equal(requests.length,0);
-   await q.locator('input[type=email]').fill('example@example.org');await click('Send instructions');
-   await q.getByText(/could not be confirmed/).waitFor();await click('Send instructions');
-   await q.getByText(/Request accepted/).waitFor();
-   assert.equal(requests.length,2);
-   for(const request of requests)assert.deepEqual(request,{user_id:'public',service_id:'service_test',template_id:'template_test',template_params:{to_email:'example@example.org'}});
-   console.log('Simulated mail failure, retry and minimal payload passed');
- }
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

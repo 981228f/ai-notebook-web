@@ -87,7 +87,8 @@ export async function identify(p){
 export async function remoteHeader(kv){
   const h=await kv.get(root);
   if(h===null)return null;
-  return header(h);
+  const kit=h.kit||await kv.get('ainb1.kit');
+  return header({...h,kit});
 }
 export async function register(kv,info){
   const ok=await kv.set(root,header(info),{...flags,onlyIfAbsent:true});

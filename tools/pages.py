@@ -20,12 +20,6 @@ def prepare(site, repo, url, sha, bundle):
                                 lambda m: m[1] + value, source)
         if count != 1:
             raise ValueError("Expected one preview field for " + field)
-    mail = os.getenv("RECOVERY_EMAILJS", "")
-    if mail:
-        if not re.fullmatch(r"[A-Za-z0-9_-]{1,100} service_[A-Za-z0-9_-]+ template_[A-Za-z0-9_-]+", mail):
-            raise ValueError("Expected EmailJS public key, service ID and template ID")
-        source = source.replace("</head>", f'<meta name="recovery-email" content="{mail}"></head>')
-        source = source.replace("connect-src 'self'", "connect-src 'self' https://api.emailjs.com")
     index.write_text(source)
     app = site / "notebook.js"
     source, count = re.subn(r'(window.open\("https://github.com/)[a-zA-Z0-9._-]+/[a-zA-Z0-9._-]+(?=")',

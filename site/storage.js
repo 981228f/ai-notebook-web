@@ -28,7 +28,12 @@ export function header(m) {
   if(m?.version!==1 || ![m.salt,m.iv,m.wrapped].every(x=>typeof x==='string') ||
      un64(m.salt).length!==16 || un64(m.iv).length!==12 || un64(m.wrapped).length!==48)
     throw Error('Unrecognized notebook format.');
-  return {version:1,salt:m.salt,iv:m.iv,wrapped:m.wrapped};
+  const h={version:1,salt:m.salt,iv:m.iv,wrapped:m.wrapped};
+  if(m.kit&&validId(m.kit.id)){
+    const {version,salt,iv,wrapped}=m.kit;
+    h.kit={id:m.kit.id,...header({version,salt,iv,wrapped})};
+  }
+  return h;
 }
 export async function unlock(m,pass,extractable=false) {
   const h=header(m);

@@ -49,6 +49,7 @@ async function test(browser){
  await click(p,'Restore note');
  await p.locator('#nav button').filter({hasText:'Accounts'}).click();
  await p.locator('#quickNew').click();
+ await require('./save-kit.cjs')(p);
  await p.locator('dialog input').first().fill(pass);
  await p.locator('dialog input').last().fill(pass);await click(p,'Protect');
  await p.locator('#username').waitFor({state:'visible'});
@@ -92,6 +93,7 @@ async function test(browser){
  const chooser=mobile.waitForEvent('filechooser');
  await click(mobile,'Restore encrypted backup');
  await (await chooser).setFiles({name:'demo.ainbweb',mimeType:'application/octet-stream',buffer:Buffer.from(data)});
+ await require('./save-kit.cjs')(mobile);
  await mobile.locator('dialog input').first().fill(pass);
  await mobile.locator('dialog input').last().fill(pass);
  await click(mobile,'Protect');

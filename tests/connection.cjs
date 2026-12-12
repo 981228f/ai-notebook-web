@@ -60,6 +60,7 @@ try{
  await p.locator('#new').click();await p.locator('#title').fill('Synthetic title');await p.locator('#body').fill('Cross-device text');
  await p.locator('#sync').click();
  await button(p,"Sign in with Puter");
+ await require("./save-kit.cjs")(p);
  await p.locator('dialog input').first().waitFor({timeout:8500});
  assert.equal(await p.evaluate(()=>calls.login),1,"sign-in must happen once");
  await p.locator('dialog input').first().fill(pass);await p.locator('dialog input').last().fill(pass);

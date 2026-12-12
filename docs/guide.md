@@ -11,13 +11,25 @@
 
 ## Forgot your passphrase?
 
-Choose **Forgot my password? → Email me instructions** to receive a guide. If automatic delivery is unavailable, you can download it or send yourself a draft. Email cannot reset the encryption passphrase. [Sender setup for maintainers](recovery-email.md).
+**If you forget your password, you need your recovery kit or a previously enabled recovery code.** Neither email nor a Puter password reset can decrypt your notebook.
 
-- From **Unlock AI Notebook → Forgot my password?**, download a locked backup before doing anything else. Keep the original browser data. This copy still requires the original passphrase.
-- Check your password manager and any other unlocked devices. An unlocked copy running this version can export a separate encrypted snapshot via **Settings & backup → Save with a different passphrase**. Restore it in a separate profile. Do not reload an older unlocked tab to get this feature.
-- Before a lockout, choose **Settings & backup → Create recovery code**. Confirm your current passphrase and store the 128-bit random code separately. Anyone with this code and this browser profile can unlock the notebook. A replacement invalidates the previous code in the current profile.
-- Choose **Forgot my password? → Use recovery code** to set a new local passphrase. Create another code after use. A code only works in the original profile and site, and is not included in backups or sync. Joining another notebook replaces local recovery settings.
-- A reset changes this browser and subsequent local backups. Existing cloud pairing on this device remains linked. Other devices, new cloud sign-ins and older backups still need the original passphrase. Puter cannot recover it. Without an accessible copy, the passphrase or a previously created code, protected entries cannot be unlocked.
+### Set up the kit before a lockout
+
+1. Choose **Protect notebook**. For an existing protected notebook, go to **Settings & backup → Create 24-word recovery kit** while you still know its password. If it syncs with Puter, sign in to the same account first.
+2. Download the four numbered PDFs. Select **Verify all 4 PDFs** and choose the four original files together. Verification runs in the browser. Finish the passphrase step to activate the kit. If you cancel, the downloaded set cannot unlock anything. Match the kit ID in Settings before relying on it.
+3. Move the PDFs out of Downloads and keep them separately. Check whether Downloads is automatically synced. Anyone with three sheets and a copy of the notebook can read everything, including saved passwords. Never share these files or words with support, a chatbot or a public repository.
+4. Download a fresh encrypted backup and store it separately. The PDFs hold key material only. They do not restore deleted browser data on their own. A kit cannot open backups created before activation or exports made with **Save with a different passphrase**.
+
+### Recover access
+
+- On the original device, choose **Forgot my password? → Use recovery kit**. Match the kit ID. Select any three original PDFs or type the eight words from each under its sheet number. Leave one missing row blank. Set a new local passphrase within two minutes. The kit remains valid.
+- On another device, sign into the same Puter account and choose **Use recovery kit** when asked to open the cloud notebook. Or open **Restore encrypted backup**, select a matching backup, and choose **Use recovery kit**. A new local destination needs its own kit and passphrase before importing.
+- Other devices, the cloud passphrase and old backups retain their passwords. A local reset does not revoke the old cloud credential. Joining another cloud notebook switches to that notebook's kit. Back up before merging.
+- A one-time code created separately works only in the browser that created it. **Use recovery code** consumes it. If another device is unlocked, keep it open and use **Save with a different passphrase** to make an independent backup. Otherwise preserve your locked backup and check your password manager. Kits cannot be created retroactively.
+
+### How the kit works
+
+The browser generates 24 independent random indices into the 2,048-word English BIP-39 vocabulary. The first three sheets each carry eight words. The fourth carries the bitwise XOR of each column, so any three reconstruct the phrase. Two sheets expose partial information and leave 88 unknown random bits. This is a notebook-specific format, incompatible with wallet recovery. The phrase protects a separate encrypted copy of the notebook key using the same key derivation and authenticated encryption as a passphrase. The phrase and plaintext sheets are never uploaded by the app. Encrypted backups and synced notebooks carry the wrapped key and kit ID. The kit is reusable and cannot be revoked by changing the local password. This design has not been independently audited.
 
 ## Google Drive and Proton Drive backups
 

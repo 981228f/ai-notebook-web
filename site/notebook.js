@@ -1,3 +1,4 @@
+import {makeKit,combine,readSheets} from './kit.js';
 import {ideaTemplate} from './template.js';
 import {installApp} from './install.js';
 import {Library} from './library.js';
@@ -429,14 +430,14 @@ function uiState(){
 }
 function setup(next=()=>{},title="Protect your notebook",connecting=false){
   closeRail();
-  promptPassword(title,"Create a unique passphrase of at least 12 characters. It protects your notes and accounts on every device. Store it safely. After setup, create a recovery code in Settings & backup.",true,async pass=>{
+  saveKit(kit=>promptPassword(title,"All four PDFs verified. Choose a unique passphrase of at least 12 characters to activate kit "+kit.id.slice(0,10).toUpperCase()+". Cancelling now discards this kit.",true,async pass=>{
     if(!await flush())throw Error("Save changes first.");
-    await lib.secure(pass);uiState();resetIdle();
+    await lib.secure(pass,kit);uiState();resetIdle();
     if(connecting){
       for(const field of $("modalBody").querySelectorAll("input")){field.value="";field.disabled=true}
       try{await next()}catch(e){closeModal();markCloud("Connect account");toast(cloudMessage(e),true)}
     }else{closeModal();await next()}
-  },"Protect");
+  },"Protect"));
 }
 async function lockNow(){
   if(locked||!lib?.info)return;
@@ -469,12 +470,15 @@ function native(op,ids){
         }else{
           if(file.size>128*1024*1024)throw Error("Backup exceeds 128 MiB.");
           const bundle=JSON.parse(await file.text());
-          const restore=()=>promptPassword("Restore backup","Enter the backup passphrase. Entries will be merged, keeping both versions of conflicts.",false,async pass=>{
+          if(bundle.info?.kit&&typeof bundle.info.kit.id!=="string")throw Error("Invalid backup kit.");
+          const merge=async(pass,fromKit=false)=>{
             if(!await flush())throw Error("Save changes first.");
-            const added=await lib.restore(bundle,pass,items);
+            const added=await lib.restore(bundle,pass,items,fromKit);
             items.push(...added);closeModal();navigate("all");scheduleSync();
             toast(added.length+" entries restored");
-          },"Restore");
+          };
+          const restore=()=>promptPassword("Restore backup","Enter the backup passphrase. Entries will be merged, keeping both versions of conflicts.",false,merge,"Restore",
+            bundle.info?.kit?action("Use recovery kit",()=>useKit(bundle.info.kit,restore,phrase=>merge(phrase,true)),null,"plain"):null);
           if(lib.info.key)setup(restore);else restore();
         }
       }catch(e){toast(e instanceof SyntaxError?"Choose an encrypted .ainbweb backup.":e.message,true)}
@@ -545,52 +549,76 @@ function createRecovery(){
       action("Done",closeModal,null,"primary")));
   },"Create code");
 }
-const recoverySteps=[
-  "Keep your browser data. Don’t close or refresh an unlocked copy.",
-  "On the original browser and site, select Forgot my password? and download a locked backup. It still needs your original passphrase.",
-  "If you saved a one-time code, select Use recovery code there, enter it and choose a new passphrase. Save a replacement code in Settings & backup.",
-  "Check your password manager for this site and any former address. On an unlocked copy, choose Settings & backup → Save with a different passphrase if available.",
-  "Email cannot unlock your notebook. Without a passphrase, recovery code or unlocked copy, encrypted entries cannot be recovered. Never send anyone your passphrase or code."
-].join("\n\n");
-let mailPending=false,mailAfter=0;
-function emailHelp(back){
-  const config=document.querySelector('meta[name="recovery-email"]')?.content;
-  const address=el("input");
-  address.type="email";address.autocomplete="email";address.placeholder="Your email address";
-  address.required=true;address.maxLength=254;address.setAttribute("aria-label",address.placeholder);
-  const status=hint("");status.setAttribute("role","status");
-  const send=action(config?"Send instructions":"Open email draft",async()=>{
-    if(!address.reportValidity())return;
-    const to=address.value.trim();
-    if(!config){
-      status.textContent="Press Send in your mail app. If no draft opens, download the instructions here.";
-      location.href="mailto:"+encodeURIComponent(to).replace("%40","@")+"?subject=AI%20Notebook%20recovery&body="+encodeURIComponent(recoverySteps);
-      return;
+function selectPDFs(label,all,process,error){
+  const button=action(label,()=>{
+    const input=el("input");input.type="file";input.multiple=true;input.accept=".pdf,application/pdf";
+    input.onchange=async()=>{
+      if(!button.isConnected||!input.files.length)return;
+      button.disabled=true;error.textContent="Checking files locally…";
+      try{await process([...input.files]);error.textContent=""}
+      catch(e){error.textContent=e.message}
+      finally{button.disabled=false}
+    };
+    input.click();
+  },all?"back":"lock","primary");
+  return button;
+}
+function saveKit(next){
+  const kit=makeKit(),id=kit.id.slice(0,10).toUpperCase();
+  const status=el("p","warning");status.setAttribute("role","status");
+  const grid=el("div","kit-grid");
+  kit.sheets.forEach((sheet,i)=>{
+    const button=action("Save PDF "+(i+1),()=>{
+      download("AI-Notebook-"+id+"-"+(i+1)+".pdf",sheet,"application/pdf");
+      button.classList.add("requested");
+    },"download","command");
+    grid.append(button);
+  });
+  const verify=selectPDFs("Verify all 4 PDFs",true,async files=>{
+    const phrase=await readSheets(files,kit.id,true);
+    if(phrase!==kit.phrase)throw Error("Choose the four original files.");
+    if(verify.isConnected)next({id:kit.id,phrase});
+  },status);
+  dialog("Save your recovery kit",
+    el("p","kit-warning","IF YOU FORGET YOUR PASSWORD, YOU CANNOT RECOVER YOUR NOTEBOOK WITHOUT THESE CODES."),
+    hint("Save all four PDFs. The first three hold 24 random words. The fourth replaces any one missing sheet. Anyone with three and your notebook data can read everything."),
+    el("strong","kit-id","KIT "+id),grid,
+    hint("Select all four saved files together to verify them locally. Nothing is uploaded. Finish setting your passphrase, then store the PDFs separately and back up your data."),
+    status,actions(action("Cancel",closeModal,null,"plain"),verify));
+}
+function addKit(){
+  saveKit(kit=>promptPassword("Activate recovery kit","Confirm your current notebook passphrase. Keep these sheets only after activation succeeds. Older backups will still need their original password.",false,async pass=>{
+    const p=lib.info.cloud?session(await loadSDK()):null;
+    await lib.enableKit(pass,kit,p);settings();toast("Kit active. Make a new encrypted backup.");
+  },"Activate kit"));
+}
+function useKit(kit,back,complete){
+  const status=el("p","warning");status.setAttribute("role","status");
+  const fields=Array.from({length:4},(_,i)=>{
+    const f=el("input");f.type="password";f.autocomplete="off";f.spellcheck=false;
+    f.placeholder="Sheet "+(i+1)+" · 8 words";f.setAttribute("aria-label",f.placeholder);return f;
+  });
+  const check=async phrase=>{
+    if(!status.isConnected||submit.disabled)return;
+    submit.disabled=files.disabled=cancel.disabled=true;
+    const modal=$("modal"),prevent=e=>e.preventDefault();
+    modal.addEventListener("cancel",prevent);$("closeModal").disabled=true;
+    try{await complete(phrase)}
+    finally{
+      modal.removeEventListener("cancel",prevent);$("closeModal").disabled=false;
+      submit.disabled=files.disabled=cancel.disabled=false;
     }
-    if(mailPending||Date.now()<mailAfter){status.textContent="Check your inbox or wait a minute before trying again.";return}
-    mailPending=true;send.disabled=address.disabled=true;status.textContent="Requesting instructions…";
-    try{
-      const [user_id,service_id,template_id]=config.split(" ");
-      const response=await fetch("https://api.emailjs.com/api/v1.0/email/send",{
-        method:"POST",headers:{"Content-Type":"application/json"},credentials:"omit",referrerPolicy:"no-referrer",
-        body:JSON.stringify({user_id,service_id,template_id,template_params:{to_email:to}}),
-        signal:AbortSignal.timeout(15000)
-      });
-      if(!response.ok|| (await response.text()).trim()!=="OK")throw Error();
-      mailAfter=Date.now()+60000;
-      status.textContent="Request accepted. Check your inbox and spam folder.";
-    }catch{
-      status.textContent="Email could not be confirmed. Download the instructions here or try again later.";
-      send.disabled=address.disabled=false;
-    }finally{mailPending=false}
-  },null,"primary");
-  address.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();send.click()}};
-  dialog("Email recovery instructions",
-    hint("This guide explains how to use a saved recovery code or another unlocked device. Email alone cannot reset your password."),
-    hint(config?"EmailJS receives your address to deliver the guide. No notebook contents or keys are sent.":"Automatic delivery is unavailable. Open a draft addressed to yourself and press Send in your mail app."),
-    address,status,actions(action("Back",back,null,"plain"),send),
-    action("Download instructions",()=>download("ai-notebook-help.txt",recoverySteps,"text/plain"),"download","command"));
-  address.focus();
+  };
+  const files=selectPDFs("Select PDFs",false,async selected=>check(await readSheets(selected,kit.id)),status);
+  const cancel=action("Back",back,null,"plain");
+  const submit=action("Use words",async()=>{
+    try{status.textContent="Checking…";await check(combine(fields.map(f=>f.value)))}
+    catch(e){status.textContent=e.message}
+  },null,"plain");
+  const manual=el("details","kit-manual");manual.append(el("summary",null,"Enter printed words instead"),...fields,submit);
+  dialog("Use recovery kit",el("strong","kit-id","KIT "+kit.id.slice(0,10).toUpperCase()),
+    hint("Choose any three original PDFs together. Or enter eight words in order for each of three numbered sheets. Leave the missing one blank. Files stay on this device."),
+    manual,status,actions(cancel,files));
 }
 function recoveryHelp(back,finish){
   const status=hint("Your notebook is still locked. Keep your local data. Don’t clear site storage or close another unlocked copy.");
@@ -598,7 +626,7 @@ function recoveryHelp(back,finish){
     try{
       const bundle=await lib.backup();
       download("ai-notebook-locked-"+Date.now()+".ainbweb",JSON.stringify(bundle),"application/octet-stream");
-      status.textContent="Check Downloads. This encrypted copy still requires its original passphrase.";
+      status.textContent="Check Downloads. This copy requires its original passphrase or a matching kit.";
     }catch{status.textContent="Could not save a backup. Keep this browser profile intact."}
   },"download","command");
   const controls=[action("Back to unlock",back,null,"plain")];
@@ -607,7 +635,7 @@ function recoveryHelp(back,finish){
       promptPassword("Use recovery code","Enter the code created for this notebook in this browser profile.",false,async code=>{
         const reset=await lib.recover(code);
         promptPassword("Choose a new passphrase","Use at least 12 characters. This resets this browser and future backups only. Other devices, Puter pairing and old backups keep their original passphrase. The recovery code will be consumed.",true,async pass=>{
-          items=await reset(pass);finish();toast("Passphrase changed. Create a new recovery code in Settings.");
+          items=await reset(pass);finish();toast("Passphrase changed. Check recovery options in Settings.");
         },"Reset and unlock",action("Cancel",back,null,"plain"));
       },"Continue",action("Cancel",back,null,"plain"));
       const input=$("modalBody").querySelector("input");
@@ -616,8 +644,13 @@ function recoveryHelp(back,finish){
     controls.push(use);
   }
   dialog("Recover access",
-    action("Email me instructions",()=>emailHelp(()=>recoveryHelp(back,finish)),null,"command"),status,
-    hint(lib.info.recovery?"You can reset this browser’s passphrase with your one-time recovery code.":"No recovery code was set up here. Neither Puter nor GitHub can reset this encryption passphrase."),
+    ...(lib.info.kit?[action("Use recovery kit",()=>useKit(lib.info.kit,()=>recoveryHelp(back,finish),async phrase=>{
+      const reset=await lib.recoverKit(phrase);
+      promptPassword("Choose a new passphrase","Choose at least 12 characters within two minutes. This resets this browser only. Your kit remains valid. Older backups and other devices keep their existing passwords. Any single-use code will expire.",true,async pass=>{
+        items=await reset(pass);finish();toast("Passphrase changed. Save a fresh backup.");
+      },"Reset and unlock",action("Cancel",back,null,"plain"));
+    }),"lock","primary")]:[]),status,
+    hint(lib.info.recovery?"You can reset this browser’s passphrase with your one-time recovery code.":lib.info.kit?"Use any three PDFs from kit "+lib.info.kit.id.slice(0,10).toUpperCase()+".":"No recovery code was set up here. A new kit cannot unlock an already locked notebook."),
     hint("Check your password manager for this site and any former address. Check Caps Lock, keyboard layout and extra spaces."),
     hint("If another device is still unlocked, use Settings & backup → Save with a different passphrase if available. Otherwise keep it open and save accessible content securely."),
     hint("Without a valid key or accessible copy, encrypted entries cannot be recovered. To start separately, use a different browser profile."),save,actions(...controls));
@@ -637,7 +670,8 @@ function settings(){
     action(lib.info.key?"Set notebook passphrase":"Lock notebook",()=>{closeModal();lockNow()},"lock","command"),
     action("Back up to Google Drive or Proton Drive",driveBackup,"cloud","command"),
     ...(!lib.info.key?[
-      action(lib.info.recovery?"Replace recovery code":"Create recovery code",createRecovery,"lock","command"),
+      lib.info.kit?hint("Recovery kit "+lib.info.kit.id.slice(0,10).toUpperCase()+" active. Keep at least three sheets and a separate encrypted backup."):action("Create 24-word recovery kit",addKit,"lock","command"),
+      ...(!lib.info.kit||lib.info.recovery?[action(lib.info.recovery?"Replace recovery code":"Create recovery code",createRecovery,"lock","command")]:[]),
       action("Save with a different passphrase",rescueBackup,"download","command")
     ]:[]),
     action("Download encrypted backup",backup,"download","command"),
@@ -750,10 +784,16 @@ async function connect(){
       const h=await remoteHeader(p.kv);
       if(!active())return;
       if(h&&lib.info.wrapped!==h.wrapped){
-        promptPassword("Open cloud notebook","Signed in as "+user.username+". Enter your existing notebook passphrase. Your non-sample entries here will also be added to this account.",false,async pass=>{
-          items=await lib.join(p,user,h,pass,items);
+        const join=async(pass,phrase)=>{
+
+          items=await lib.join(p,user,h,pass,items,phrase);
           closeModal();uiState();navigate("all");resetIdle();await sync(true,true);
-        },"Unlock & merge");
+        };
+        const openCloud=()=>promptPassword("Open cloud notebook","Signed in as "+user.username+". Enter your existing notebook passphrase. Your non-sample entries here will also be added to this account.",false,join,"Unlock & merge",
+          h.kit?action("Use recovery kit",()=>useKit(h.kit,openCloud,async phrase=>{
+            promptPassword("Choose a new passphrase","Set a passphrase for this device. Other devices keep their passwords. Your local entries will be merged with this Puter notebook.",true,pass=>join(pass,phrase),"Unlock & merge",action("Back",openCloud,null,"plain"));
+          }),null,"plain"):null);
+        openCloud();
         return;
       }
       const link=async()=>{
