@@ -14,6 +14,7 @@ trap 'kill "$server"' EXIT
 curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:8758/ -o /dev/null
 kill -0 "$server"
 node tests/ui.cjs
+node tests/idle.cjs
 node tests/recovery.cjs
 node tests/kit.cjs
 node tests/launch.cjs

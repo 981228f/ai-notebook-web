@@ -3,6 +3,7 @@ const STATIC=['./','./index.html','./icon.svg','./template.js','./install.js','.
 const allowed=new Set(STATIC.map(url=>new URL(url,self.registration.scope).href));
 self.addEventListener('install',event=>event.waitUntil(
   caches.open(CACHE).then(cache=>cache.addAll(STATIC.map(url=>new Request(url,{cache:'reload'}))))
+    .then(()=>self.skipWaiting())
 ));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
   for(const name of await caches.keys())if(name.startsWith('ai-notebook-offline-')&&name!==CACHE)await caches.delete(name);

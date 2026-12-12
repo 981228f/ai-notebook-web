@@ -446,8 +446,19 @@ async function lockNow(){
   locked=true;document.body.inert=true;document.body.hidden=true;
   location.reload();
 }
+const idlePreference="ai-notebook.autoLock5m";
+let autoLock=false;
+try{autoLock=localStorage.getItem(idlePreference)==="on"}catch{}
+function toggleAutoLock(){
+  try{localStorage.setItem(idlePreference,autoLock?"off":"on")}
+  catch{toast("Could not save the auto-lock setting.",true);return}
+  autoLock=!autoLock;
+  resetIdle();closeModal();
+  toast(autoLock?"Auto-lock enabled after five idle minutes.":"Auto-lock off. Lock manually before stepping away.");
+}
 function resetIdle(){
   clearTimeout(idleTimer);
+  if(!autoLock)return;
   if(!locked&&lib?.info&&!lib.info.key)idleTimer=setTimeout(lockNow,300000);
 }
 for(const evt of ["keydown","pointerdown","wheel","input"])document.addEventListener(evt,resetIdle,{passive:true});
@@ -666,8 +677,9 @@ function rescueBackup(){
 function settings(){
   closeRail();
   dialog("Settings & backup",
-    hint(lib.info.key?"Local mode. Anyone with access to this browser profile can read these notes. Protect your notebook before adding credentials.":"Passphrase protected. Locks after five idle minutes. Keep a separate backup in case you clear browser data."),
+    hint(lib.info.key?"Local mode. Anyone with access to this browser profile can read these notes. Protect your notebook before adding credentials.":autoLock?"Auto-lock is on for this browser. The notebook locks after five idle minutes.":"Auto-lock is off. This tab stays unlocked while idle. Lock it before stepping away."),
     action(lib.info.key?"Set notebook passphrase":"Lock notebook",()=>{closeModal();lockNow()},"lock","command"),
+    ...(!lib.info.key?[action(autoLock?"Disable auto-lock":"Enable 5-minute auto-lock",toggleAutoLock,"lock","command")]:[]),
     action("Back up to Google Drive or Proton Drive",driveBackup,"cloud","command"),
     ...(!lib.info.key?[
       lib.info.kit?hint("Recovery kit "+lib.info.kit.id.slice(0,10).toUpperCase()+" active. Keep at least three sheets and a separate encrypted backup."):action("Create 24-word recovery kit",addKit,"lock","command"),
@@ -947,7 +959,7 @@ async function init(){
       const finish=()=>{
         $("closeModal").hidden=false;$("modal").oncancel=null;closeModal();show();
       };
-      const ask=()=>promptPassword("Unlock AI Notebook","Enter your notebook passphrase. This is separate from your Puter login.",false,async pass=>{
+      const ask=()=>promptPassword("Unlock AI Notebook","Enter your notebook passphrase. This is separate from your Puter login. "+(autoLock?"Locks after five idle minutes.":"Auto-lock is off. Lock manually before stepping away."),false,async pass=>{
         items=await lib.read(pass);finish();
       },"Unlock",action("Forgot your password?",()=>recoveryHelp(ask,finish),null,"plain"));
       ask();
