@@ -1,6 +1,6 @@
 # AI Notebook guide
 
-[Open the notebook](https://sailoroarthur.github.io/ai-notebook-web/) · [Installation](../INSTALL.md)
+[Open the notebook](https://981228f.github.io/ai-notebook-web/) · [Installation](../INSTALL.md)
 
 ## Start in one minute
 

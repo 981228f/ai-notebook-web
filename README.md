@@ -1,17 +1,17 @@
 <div align="center">
-  <a href="https://sailoroarthur.github.io/ai-notebook-web/"><img src="docs/banner.svg" width="100%" alt="AI Notebook — Save a prompt once. Reuse it in any chat."></a>
+  <a href="https://981228f.github.io/ai-notebook-web/"><img src="docs/banner.svg" width="100%" alt="AI Notebook — Save a prompt once. Reuse it in any chat."></a>
   <p>
-    <a href="https://sailoroarthur.github.io/ai-notebook-web/"><strong>Open AI Notebook ↗</strong></a>
+    <a href="https://981228f.github.io/ai-notebook-web/"><strong>Open AI Notebook ↗</strong></a>
     &nbsp; · &nbsp; <a href="#send-this-to-your-agent">Install with an agent</a>
     &nbsp; · &nbsp; <a href="docs/guide.md">User guide</a>
     &nbsp; · &nbsp; <a href="#run-it-locally">Self-host</a>
     &nbsp; · &nbsp; <a href="CONTRIBUTING.md">Contribute</a>
   </p>
-  <a href="https://github.com/sailoroarthur/ai-notebook-web/releases/latest"><img src="https://img.shields.io/github/v/release/sailoroarthur/ai-notebook-web?color=17594b&amp;label=release" alt="Latest release"></a>
-  <a href="https://github.com/sailoroarthur/ai-notebook-web/actions/workflows/pages.yml"><img src="https://github.com/sailoroarthur/ai-notebook-web/actions/workflows/pages.yml/badge.svg?branch=main" alt="Test and deployment status"></a>
+  <a href="https://github.com/981228f/ai-notebook-web/releases/latest"><img src="https://img.shields.io/github/v/release/981228f/ai-notebook-web?color=17594b&amp;label=release" alt="Latest release"></a>
+  <a href="https://github.com/981228f/ai-notebook-web/actions/workflows/pages.yml"><img src="https://github.com/981228f/ai-notebook-web/actions/workflows/pages.yml/badge.svg?branch=main" alt="Test and deployment status"></a>
 </div>
 
-**[Try it in your browser](https://sailoroarthur.github.io/ai-notebook-web/)** with no account or API key. On a fresh notebook, open **Sharpen my idea → Fill in**. Enter your idea and audience, then choose **Copy filled prompt**. Paste it into any chat. Your template stays unchanged.
+**[Try it in your browser](https://981228f.github.io/ai-notebook-web/)** with no account or API key. On a fresh notebook, open **Sharpen my idea → Fill in**. Enter your idea and audience, then choose **Copy filled prompt**. Paste it into any chat. Your template stays unchanged.
 
 ## Send this to your agent
 
@@ -19,7 +19,7 @@ Copy this block into Codex, Claude Code or another coding agent with access to y
 
 ```text
 Install AI Notebook for my user account. Follow the setup guide at
-https://raw.githubusercontent.com/sailoroarthur/ai-notebook-web/main/INSTALL.md
+https://raw.githubusercontent.com/981228f/ai-notebook-web/main/INSTALL.md
 Review the installer before running it. Reuse an existing shortcut if it
 points to the official app. Keep my browser profile and notebook intact.
 Don’t sign in, read entries or upload anything. Verify the shortcut and
@@ -28,7 +28,7 @@ tell me where to find it.
 
 For a browser install, choose **Settings & backup → Install AI Notebook**. [See all installation options](INSTALL.md).
 
-[![AI Notebook with favorites, tags and the Sharpen my idea template open in the editor](docs/preview.png)](https://sailoroarthur.github.io/ai-notebook-web/)
+[![AI Notebook with favorites, tags and the Sharpen my idea template open in the editor](docs/preview.png)](https://981228f.github.io/ai-notebook-web/)
 
 ## From a blank chat to a useful first message
 
@@ -65,7 +65,7 @@ and what result would make you drop the idea?
 The app uses vanilla JavaScript, IndexedDB and Web Crypto. Python 3 can serve it directly from the checkout.
 
 ```sh
-git clone https://github.com/sailoroarthur/ai-notebook-web.git
+git clone https://github.com/981228f/ai-notebook-web.git
 cd ai-notebook-web
 python3 -m http.server 8758 --bind 127.0.0.1 --directory site
 ```
@@ -74,7 +74,7 @@ Open [localhost](http://127.0.0.1:8758/). This address has its own notebook, sep
 
 ## Contribute
 
-[Read the contributor guide](CONTRIBUTING.md) · [Report a bug](https://github.com/sailoroarthur/ai-notebook-web/issues/new/choose) · [Browse releases](https://github.com/sailoroarthur/ai-notebook-web/releases)
+[Read the contributor guide](CONTRIBUTING.md) · [Report a bug](https://github.com/981228f/ai-notebook-web/issues/new/choose) · [Browse releases](https://github.com/981228f/ai-notebook-web/releases)
 
 Use the sample prompts to reproduce a problem. Keep real notebooks, passwords, tokens and personal screenshots out of public issues.
 

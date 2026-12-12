@@ -4,7 +4,7 @@ from pathlib import Path
 import plistlib
 import sys
 
-URL = "https://sailoroarthur.github.io/ai-notebook-web/"
+URL = "https://981228f.github.io/ai-notebook-web/"
 NAME = "AI Notebook Web"
 
 

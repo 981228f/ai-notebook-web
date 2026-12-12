@@ -550,7 +550,7 @@ function settings(){
       const info=await installApp();
       dialog("Install AI Notebook",hint(info),action("Done",closeModal,null,"plain"));
     },"download","command"),
-    action("Privacy, source & benchmarks",()=>window.open("https://github.com/sailoroarthur/ai-notebook-web","_blank","noopener,noreferrer"),"arrow","command"));
+    action("Privacy, source & benchmarks",()=>window.open("https://github.com/981228f/ai-notebook-web","_blank","noopener,noreferrer"),"arrow","command"));
 }
 function scheduleSync(){
   clearTimeout(autoTimer);

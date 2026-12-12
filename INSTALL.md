@@ -1,6 +1,6 @@
 # Install AI Notebook
 
-Use the public web edition at **https://sailoroarthur.github.io/ai-notebook-web/**. A launcher opens this same address in the default browser. The first visit needs internet access. Everything below is optional if you just want to use the link.
+Use the public web edition at **https://981228f.github.io/ai-notebook-web/**. A launcher opens this same address in the default browser. The first visit needs internet access. Everything below is optional if you just want to use the link.
 
 ## Install with a browser
 
@@ -13,7 +13,7 @@ An installed app or another profile may have separate storage. If you already ha
 The requested task is a user-level shortcut to the official web app. Keep the current notebook and authentication intact. No account, administrator permission, background service, browser extension, dependency installation or cloud configuration is needed.
 
 1. Check for an existing **AI Notebook Web** launcher for the URL above. Reuse it if it already points there. Leave other shortcuts untouched, including the original desktop edition.
-2. Use an existing checkout of [this repository](https://github.com/sailoroarthur/ai-notebook-web) or fetch the release in a fresh temporary directory. Review [tools/install.py](tools/install.py) before running it. Confirm it only writes the intended launcher and contains the official URL. Never pipe a remote response into a shell.
+2. Use an existing checkout of [this repository](https://github.com/981228f/ai-notebook-web) or fetch the release in a fresh temporary directory. Review [tools/install.py](tools/install.py) before running it. Confirm it only writes the intended launcher and contains the official URL. Never pipe a remote response into a shell.
 3. Run the installer as the current user with Python 3.9 or later. On Linux and macOS use `python3 tools/install.py`. On Windows use `py -3 tools/install.py`. If Python is unavailable or the desktop folder is redirected, prefer the browser route instead of installing dependencies.
 4. Read the resulting launcher to verify its destination. Verify the public URL responds successfully without inspecting the user's browser data. Do not open private entries, read credentials, accept permissions on behalf of the user, set up sync or upload a backup.
 5. Report the launcher location, verified URL and how to remove the shortcut. If a managed device blocks installation, provide the official link. Do not change device policy.
@@ -21,7 +21,7 @@ The requested task is a user-level shortcut to the official web app. Keep the cu
 For a fresh checkout of this release, use a new destination path.
 
 ```sh
-git clone --depth 1 --branch v2.1.1 https://github.com/sailoroarthur/ai-notebook-web.git
+git clone --depth 1 --branch v2.1.1 https://github.com/981228f/ai-notebook-web.git
 cd ai-notebook-web
 ```
 
